@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiteCare Medical Consultants — Healthcare. Innovation. Technology. Impact.</title>
+<meta name="claude:search" content="Interactive corporate website prototype for a Nigerian healthcare consultancy, styled like a modern healthcare marketplace in blue and green. Search and filter services, open service details, book a partnership consultation in a four-step wizard, try a telemedicine kiosk walk-through with sample data, and chat with a demo assistant. Also called a healthcare services landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ===== BRAND TOKENS: swap for RiteCare's real brand when supplied ===== */
+:root{
+  --blue:#0284c7; --blue-d:#0369a1; --blue-soft:#e0f2fe;
+  --green:#22c55e; --green-d:#15803d; --green-soft:#dcfce7;
+  --grad:linear-gradient(135deg,var(--blue),var(--green));
+  --ink:#171717; --text:#404040; --muted:#737373; --line:#e5e5e5; --bg:#fff; --bg-alt:#f5faff;
+  --r:18px; --shadow:0 10px 30px -12px rgba(2,60,100,.18);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{font-family:Inter,system-ui,sans-serif;color:var(--text);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+svg.i{width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.125em}
+.wrap{max-width:1200px;margin:0 auto;padding:0 24px}
+h1,h2,h3,h4{color:var(--ink);line-height:1.12;letter-spacing:-.025em;font-weight:800}
+h2{font-size:clamp(30px,4.2vw,46px);margin:14px 0 14px}
+h3{font-size:19px;letter-spacing:-.01em}
+.center{text-align:center}.center .lead{margin-inline:auto}
+.lead{font-size:18px;color:var(--muted);max-width:700px}
+section{padding:96px 0}
+.alt{background:linear-gradient(180deg,var(--bg-alt),#f4fcf7)}
+.badge{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:var(--green-soft);color:var(--green-d);font-size:13px;font-weight:600;border:1px solid #bbf7d0}
+.badge.blue{background:var(--blue-soft);color:var(--blue-d);border-color:#bae6fd}
+.grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.btn{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:14px 24px;border-radius:12px;font-weight:600;font-size:15px;border:2px solid transparent;cursor:pointer;font-family:inherit;transition:.18s}
+.btn-p{background:var(--blue);color:#fff;box-shadow:0 8px 20px -8px rgba(2,132,199,.7)}.btn-p:hover{background:var(--blue-d);transform:translateY(-1px)}
+.btn-o{border-color:var(--blue);color:var(--blue);background:#fff}.btn-o:hover{background:var(--blue-soft)}
+.btn-sm{padding:9px 16px;font-size:14px;border-radius:10px}
+.btn[disabled]{opacity:.45;cursor:not-allowed;transform:none}
+:focus-visible{outline:3px solid #f59e0b;outline-offset:2px}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s,transform .6s}.reveal.in{opacity:1;transform:none}
+
+/* flag + nav */
+.flag{background:#171717;color:#e5e5e5;text-align:center;font-size:13px;padding:8px 12px}
+.flag b{color:#86efac}
+header{position:sticky;top:0;z-index:60;background:rgba(255,255,255,.94);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:76px;gap:16px}
+.logo{display:flex;align-items:center;gap:11px}
+.logo .mark{width:42px;height:42px;border-radius:12px;background:var(--grad);display:grid;place-items:center;color:#fff}
+.logo .mark svg{width:24px;height:24px}
+.logo b{display:block;font-size:19px;color:var(--ink);letter-spacing:-.02em;line-height:1.1}
+.logo small{white-space:nowrap;font-size:11px;color:var(--muted);font-weight:500}
+nav.links{display:flex;gap:6px;align-items:center}
+nav.links a.l{white-space:nowrap;padding:9px 11px;border-radius:10px;font-size:14.5px;font-weight:500;color:var(--text)}
+nav.links a.l:hover{background:var(--blue-soft);color:var(--blue-d)}
+.sos{display:flex;align-items:center;gap:8px;background:var(--green-soft);color:var(--green-d);padding:9px 14px;border-radius:12px;font-weight:600;font-size:13px;line-height:1.2}
+.burger{display:none;background:none;border:0;padding:8px;font-size:26px;cursor:pointer;color:var(--ink)}
+
+/* hero */
+.hero{padding:70px 0 90px;background:radial-gradient(900px 500px at 90% 0,#dcfce7aa,transparent 60%),radial-gradient(800px 500px at 0 10%,#e0f2fe,transparent 60%),#fff;position:relative;overflow:hidden}
+.hero-g{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(40px,6vw,72px);margin:22px 0 22px}
+.hero p.lead{margin-bottom:30px}
+.search{display:flex;gap:8px;background:#fff;border-radius:16px;padding:8px;box-shadow:var(--shadow);border:1px solid var(--line);margin-bottom:22px}
+.search label{flex:1;display:flex;align-items:center;gap:9px;background:#f5f5f5;border-radius:11px;padding:0 13px;color:var(--muted);min-width:0}
+.search input,.search select{border:0;background:transparent;font:inherit;font-size:14.5px;padding:13px 0;width:100%;outline:none;color:var(--ink);min-width:0}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:34px}
+.proof{display:flex;align-items:center;gap:14px}
+.faces{display:flex}.faces span{width:38px;height:38px;border-radius:50%;background:var(--grad);border:3px solid #fff;margin-left:-10px;display:grid;place-items:center;color:#fff;font-size:12px;font-weight:700}.faces span:first-child{margin-left:0}
+.proof small{display:block;color:var(--muted);font-size:13px}.proof b{color:var(--ink);font-size:14px}
+.panel{position:relative;background:linear-gradient(160deg,#f0f9ff,#f0fdf4);border-radius:30px;padding:34px;border:1px solid #e0f2fe;box-shadow:var(--shadow)}
+.panel::before{content:"";position:absolute;right:-26px;top:-26px;width:110px;height:110px;border-radius:26px;background:var(--grad);opacity:.18;transform:rotate(25deg)}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px;position:relative}
+.stat{background:#fff;border-radius:16px;padding:22px 14px;text-align:center;box-shadow:var(--shadow)}
+.stat .ic{width:46px;height:46px;border-radius:13px;background:var(--grad);color:#fff;display:grid;place-items:center;margin:0 auto 10px;font-size:22px}
+.stat b{display:block;font-size:30px;color:var(--ink);font-weight:800;letter-spacing:-.03em}
+.stat span{font-size:13px;color:var(--muted)}
+.panel .eq{margin-top:18px;font-size:13px;color:var(--muted);text-align:center;position:relative}
+.panel .eq b{color:var(--blue-d)}
+
+/* services */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:34px 0 32px}
+.tab{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#fff;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--text);transition:.15s}
+.tab:hover{border-color:var(--blue)}
+.tab.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.grid{display:grid;gap:22px}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px;box-shadow:0 2px 6px rgba(0,0,0,.03);transition:.22s;display:flex;flex-direction:column}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow);border-color:#bae6fd}
+.card .ic{width:50px;height:50px;border-radius:14px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:24px;margin-bottom:16px}
+.card h3{margin-bottom:8px}
+.card p{font-size:14.5px;color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+.chip{font-size:12.5px;font-weight:500;padding:4px 11px;border-radius:8px;background:var(--blue-soft);color:var(--blue-d)}
+.card .foot{margin-top:auto;padding-top:16px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.card .foot small{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;font-weight:600}
+.card .foot b{color:var(--ink);font-size:14px}
+.link{display:inline-flex;align-items:center;gap:6px;color:var(--blue);font-weight:600;font-size:14px;background:none;border:0;cursor:pointer;font-family:inherit}
+.link:hover{gap:10px}
+.none{display:none;text-align:center;padding:40px;color:var(--muted)}
+.cta-band{margin-top:40px;background:var(--grad);border-radius:var(--r);padding:34px;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.cta-band h3{color:#fff;font-size:22px}.cta-band p{color:#e8fff1}
+.cta-band .btn{background:#fff;color:var(--blue-d)}
+
+/* team */
+.team .av{width:62px;height:62px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;margin-bottom:12px}
+.ph{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:6px;background:#fef3c7;color:#92400e;margin-top:6px}
+.card ul.chk{list-style:none;margin-top:12px;display:grid;gap:7px}
+ul.chk li{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--text)}
+ul.chk li svg{color:var(--green);margin-top:5px}
+
+/* projects */
+.proj .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0;padding:14px 0;border-block:1px solid var(--line);text-align:center}
+.proj .meta b{display:block;color:var(--ink);font-size:15px}
+.proj .meta span{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.band{margin-top:34px;background:linear-gradient(120deg,var(--blue-soft),var(--green-soft));border-radius:var(--r);padding:28px;display:grid;grid-template-columns:repeat(4,1fr);gap:18px;text-align:center}
+.band b{display:block;font-size:26px;color:var(--ink)}.band span{font-size:13px;color:var(--muted)}
+
+/* booking */
+.book{background:#fff;border:1px solid var(--line);border-radius:26px;box-shadow:var(--shadow);max-width:860px;margin:44px auto 0;overflow:hidden}
+.steps{display:flex;border-bottom:1px solid var(--line);background:#fafafa}
+.steps div{flex:1;padding:16px 8px;text-align:center;font-size:13px;font-weight:600;color:var(--muted);position:relative}
+.steps div b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#e5e5e5;color:#fff;margin-right:6px;font-size:12px}
+.steps div.on{color:var(--blue-d)}.steps div.on b{background:var(--blue)}
+.steps div.done b{background:var(--green)}
+.bbody{padding:34px}
+.bbody h3{font-size:22px;margin-bottom:6px}.bbody>p{color:var(--muted);margin-bottom:22px;font-size:14.5px}
+.opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.opt{padding:15px 10px;border:2px solid var(--line);border-radius:14px;background:#fff;font:600 14px Inter,sans-serif;cursor:pointer;color:var(--text);transition:.15s;text-align:center}
+.opt:hover{border-color:#7dd3fc}.opt.on{border-color:var(--blue);background:var(--blue-soft);color:var(--blue-d)}
+.fmt{display:grid;gap:10px;margin-bottom:22px}
+.fmt .opt{display:flex;gap:14px;align-items:center;text-align:left;padding:16px}
+.fmt .opt .ic{width:42px;height:42px;border-radius:12px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:20px}
+.fmt .opt small{display:block;font-weight:400;color:var(--muted);font-size:13px}
+.slots{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.slots .opt{padding:9px 14px;font-size:13px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px;display:block}
+.fld{margin-bottom:14px}.fld label{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin-bottom:6px}
+.fld input,.fld select,.fld textarea{width:100%;padding:13px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:15px;color:var(--ink);background:#fff}
+.fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--blue)}
+.fld.err input,.fld.err select{border-color:#dc2626}
+.err-msg{color:#b91c1c;font-size:13px;display:none;margin-top:4px}.fld.err .err-msg{display:block}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.bfoot{display:flex;justify-content:space-between;gap:10px;margin-top:26px}
+.okmark{width:74px;height:74px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;font-size:36px;margin:0 auto 16px}
+.recap{background:#f5f5f5;border-radius:14px;padding:18px;margin-top:18px;font-size:14.5px;display:grid;gap:8px}
+.recap div{display:flex;justify-content:space-between;gap:12px}.recap span{color:var(--muted)}.recap b{color:var(--ink);text-align:right}
+.proto-note{font-size:12.5px;color:var(--muted);text-align:center;margin-top:14px}
+
+/* journey */
+.jr{display:grid;gap:22px;margin-top:48px}
+.jstep{display:grid;grid-template-columns:70px 1fr 1fr;gap:26px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.jnum{width:60px;height:60px;border-radius:18px;background:var(--grad);color:#fff;font-weight:800;font-size:26px;display:grid;place-items:center}
+.jstep p{color:var(--muted);font-size:15px;margin-top:6px}
+
+/* demo */
+.demo{background:linear-gradient(150deg,#075985,#064e3b);color:#fff}
+.demo h2{color:#fff}.demo .lead{color:#bae6fd}
+.demo .badge{background:rgba(255,255,255,.12);color:#bbf7d0;border-color:rgba(255,255,255,.25)}
+.dg{display:grid;grid-template-columns:.95fr 1.05fr;gap:56px;align-items:center}
+.dl{list-style:none;margin-top:26px;display:grid;gap:11px}
+.dl li{display:flex;gap:12px;align-items:center;color:#d6f1ff;font-size:15px}
+.dl b{width:28px;height:28px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:13px;flex:none}
+.note{margin-top:24px;font-size:13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);padding:13px 15px;border-radius:12px;color:#d6f1ff}
+.kiosk{background:#f5faff;color:var(--text);border-radius:28px;padding:12px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);max-width:480px;margin-left:auto;width:100%}
+.kbar{display:flex;justify-content:space-between;padding:6px 14px 10px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}.kbar i{font-style:normal;color:#d97706}
+.kscr{background:#fff;border-radius:20px;border:1px solid var(--line);padding:24px;min-height:440px;display:flex;flex-direction:column}
+.kp{display:flex;gap:6px;margin-bottom:20px}.kp i{flex:1;height:5px;border-radius:5px;background:var(--line)}.kp i.on{background:var(--grad)}
+.kscr h3{margin-bottom:6px}.kscr .s{color:var(--muted);font-size:14px;margin-bottom:14px}
+.kb{flex:1}.kf{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.cks{display:flex;flex-wrap:wrap;gap:8px}
+.ck{padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:#fff;font:500 13.5px Inter,sans-serif;cursor:pointer}.ck.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.cons{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:10px}
+.spec{display:flex;gap:12px;align-items:center;padding:12px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:9px;cursor:pointer}
+.spec.sel{border-color:var(--blue);background:var(--blue-soft)}
+.spec .a{width:42px;height:42px;border-radius:50%;background:var(--grad);display:grid;place-items:center;color:#fff;font-weight:700;font-size:14px}
+.spec small{display:block;color:var(--muted);font-size:12px}
+.vid{background:#0b1f2e;border-radius:14px;height:190px;position:relative;display:grid;place-items:center;color:#7dd3fc;overflow:hidden}
+.vid .pip{position:absolute;right:10px;bottom:10px;width:70px;height:90px;border-radius:10px;background:#12384f;display:grid;place-items:center;font-size:11px}
+.vid .rec{position:absolute;left:12px;top:10px;font-size:11px;color:#fca5a5;font-weight:700}
+.sum{border:1.5px dashed var(--line);border-radius:14px;padding:14px;font-size:13.5px;background:#fafafa}
+.sum dt{font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:9px}.sum dt:first-child{margin-top:0}.sum dd{margin:0}
+.spin{width:34px;height:34px;border:4px solid var(--blue-soft);border-top-color:var(--blue);border-radius:50%;animation:sp 1s linear infinite;margin:30px auto 12px}@keyframes sp{to{transform:rotate(360deg)}}
+.warn{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:10px 12px;border-radius:10px;font-size:13px;margin-top:12px}
+
+/* insights */
+.shows{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:44px}
+.show{border-radius:var(--r);overflow:hidden;border:1px solid var(--line);background:#fff;transition:.22s}.show:hover{transform:translateY(-4px);box-shadow:var(--shadow)}
+.show .th{height:130px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:20px;padding:14px;text-align:center;letter-spacing:-.02em}
+.show .bd{padding:18px}.show p{font-size:14px;color:var(--muted);margin-top:4px}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px;justify-content:center}
+
+/* who */
+.who{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.who .card h3{font-size:17px}
+.who .card ul{list-style:none;margin-top:10px;display:grid;gap:5px;font-size:14px;color:var(--muted)}
+.pm{display:grid;grid-template-columns:1fr auto 1fr;gap:18px;margin-top:26px;align-items:stretch}
+.pm .bx{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:26px}
+.pm h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--blue);margin-bottom:8px}
+.pm p{font-size:20px;font-weight:700;color:var(--ink);line-height:1.3}
+.pm .pl{align-self:center;font-size:30px;font-weight:800;color:var(--green)}
+.std{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:30px}
+.std span{display:flex;gap:8px;align-items:center;padding:11px 16px;background:#fff;border:1px solid var(--line);border-radius:12px;font-weight:600;font-size:14px;color:var(--ink)}
+.std svg{color:var(--green)}
+
+/* faq */
+.faq{max-width:820px;margin:44px auto 0;display:grid;gap:12px}
+.faq details{background:#fff;border:1px solid var(--line);border-radius:14px;padding:4px 20px}
+.faq summary{padding:16px 0;font-weight:700;color:var(--ink);cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:12px}
+.faq summary::after{content:"+";font-size:22px;color:var(--blue);line-height:1}
+.faq details[open] summary::after{content:"–"}
+.faq p{padding-bottom:18px;color:var(--muted);font-size:15px}
+
+footer{background:#0c1a24;color:#9fb3c2;padding:64px 0 28px}
+.fg{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr;gap:36px}
+footer h4{color:#fff;font-size:14px;margin-bottom:14px;letter-spacing:0}
+footer ul{list-style:none;display:grid;gap:9px;font-size:14px}
+footer a:hover{color:#fff}
+.copy{border-top:1px solid #1f3342;margin-top:40px;padding-top:22px;font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+
+/* modal */
+#modal{position:fixed;inset:0;background:rgba(10,25,35,.6);z-index:90;display:none;align-items:center;justify-content:center;padding:20px}
+#modal.open{display:flex}
+.mbox{background:#fff;border-radius:24px;max-width:600px;width:100%;max-height:90vh;overflow:auto;padding:32px;position:relative}
+.mbox .x{position:absolute;right:16px;top:14px;background:#f5f5f5;border:0;width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}
+.mbox h3{font-size:26px;margin:10px 0}.mbox h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin:20px 0 4px}
+
+/* chat */
+#fab{position:fixed;right:22px;bottom:22px;z-index:80;background:var(--grad);color:#fff;border:0;border-radius:999px;padding:15px 22px;font:700 15px Inter,sans-serif;cursor:pointer;box-shadow:0 14px 34px -10px rgba(2,132,199,.8);display:flex;gap:8px;align-items:center}
+#chat{position:fixed;right:22px;bottom:86px;z-index:80;width:380px;max-width:calc(100vw - 32px);height:540px;max-height:calc(100vh - 110px);background:#fff;border:1px solid var(--line);border-radius:22px;box-shadow:0 30px 70px -20px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden}
+#chat.open{display:flex}
+.ch{background:var(--grad);color:#fff;padding:15px 18px}.ch b{display:block}.ch small{opacity:.9;font-size:12px}
+#msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:#f7fbff}
+.m{max-width:86%;padding:10px 14px;border-radius:15px;font-size:14px;line-height:1.5}.m.b{background:#fff;border:1px solid var(--line);align-self:flex-start}.m.u{background:var(--blue);color:#fff;align-self:flex-end}
+#sg{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0;background:#f7fbff}
+#sg button{font:12px Inter,sans-serif;padding:5px 11px;border-radius:999px;border:1px solid #bae6fd;background:#fff;color:var(--blue-d);cursor:pointer}
+#cf{display:flex;border-top:1px solid var(--line)}#cf input{flex:1;border:0;padding:15px;font:inherit;font-size:14px;outline:none}#cf button{border:0;background:none;color:var(--blue);font-weight:700;padding:0 18px;cursor:pointer;font-family:inherit}
+.cn{font-size:11px;color:var(--muted);padding:6px 14px;background:#f7fbff;border-top:1px solid var(--line)}
+
+@media(max-width:1020px){
+  .hero-g,.dg{grid-template-columns:1fr}.g3,.shows,.who{grid-template-columns:1fr 1fr}.fg{grid-template-columns:1fr 1fr}
+  .sos{display:none}.kiosk{margin:0 auto}
+  nav.links{position:absolute;top:76px;left:0;right:0;background:#fff;flex-direction:column;align-items:stretch;padding:16px 24px;border-bottom:1px solid var(--line);display:none}
+  nav.links.open{display:flex}.burger{display:block}
+  .jstep{grid-template-columns:60px 1fr}.jstep>:nth-child(3){grid-column:1/-1}
+}
+@media(max-width:680px){
+  header .btn-sm{display:none}.logo small{display:none}
+  section{padding:64px 0}.g3,.g2,.shows,.who,.fg,.two{grid-template-columns:1fr}
+  .search{flex-direction:column}.opts{grid-template-columns:1fr 1fr}.band{grid-template-columns:1fr 1fr}
+  .pm{grid-template-columns:1fr}.pm .pl{text-align:center}.bbody{padding:22px}.steps div{font-size:0}.steps div b{margin:0;font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-video" viewBox="0 0 24 24"><path d="m16 13 5.22 3.48a.5.5 0 0 0 .78-.42V7.94a.5.5 0 0 0-.78-.42L16 11"/><rect x="2" y="6" width="14" height="12" rx="2"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></symbol>
+    <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></symbol>
+    <symbol id="i-bldg" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
+    <symbol id="i-award" viewBox="0 0 24 24"><circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></symbol>
+    <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></symbol>
+    <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><path d="M12 20h.01"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+    <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+    <symbol id="i-amb" viewBox="0 0 24 24"><path d="M10 10H6M8 8v4"/><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+    <symbol id="i-flask" viewBox="0 0 24 24"><path d="M10 2v7.31L4.5 19a2 2 0 0 0 1.74 3h11.52a2 2 0 0 0 1.74-3L14 9.31V2"/><path d="M8.5 2h7"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z" fill="currentColor" stroke="none"/></symbol>
+  </defs>
+</svg>
+
+<div class="flag"><b>Design prototype</b> · placeholder branding, sample data. Not a live medical service. In an emergency call <b>112</b>.</div>
+
+<header>
+  <div class="wrap nav">
+    <a class="logo" href="#top" aria-label="RiteCare home">
+      <span class="mark"><svg class="i" style="fill:#fff;stroke:none"><use href="#i-plus"/></svg></span>
+      <span><b>RiteCare</b><small>Medical Consultants Ltd</small></span>
+    </a>
+    <nav class="links" id="nav" aria-label="Main">
+      <a class="l" href="#services">Services</a>
+      <a class="l" href="#team">Experts</a>
+      <a class="l" href="#projects">Projects</a>
+      <a class="l" href="#digital">Digital health</a>
+      <a class="l" href="#process">How we work</a>
+      <a class="l" href="#insights">Insights</a>
+      <a class="l" href="#about">About</a>
+    </nav>
+    <div style="display:flex;gap:10px;align-items:center">
+      <span class="sos"><svg class="i"><use href="#i-phone"/></svg><span>Emergency<br>call 112</span></span>
+      <a class="btn btn-p btn-sm" href="#book">Book consultation</a>
+      <button class="burger" aria-label="Menu" onclick="document.getElementById('nav').classList.toggle('open')">☰</button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-g">
+    <div>
+      <span class="badge"><svg class="i"><use href="#i-shield"/></svg>Healthcare. Innovation. Technology. Impact.</span>
+      <h1>Transforming <span class="grad-text">Healthcare,</span><br>Across Africa</h1>
+      <p class="lead">Medical expertise, digital health and strategic partnerships to improve access, quality and outcomes, from hospital planning to telemedicine in rural communities.</p>
+      <form class="search" id="hs" role="search">
+        <label><svg class="i"><use href="#i-search"/></svg><input id="hq" placeholder="Service or need, e.g. telemedicine" aria-label="Search services"></label>
+        <label><svg class="i"><use href="#i-users"/></svg>
+          <select id="hp" aria-label="I am a"><option value="">I am a…</option><option>Government</option><option>Investor</option><option>Corporate</option><option>Hospital</option><option>NGO / donor</option></select></label>
+        <button class="btn btn-p" type="submit">Search <svg class="i"><use href="#i-search"/></svg></button>
+      </form>
+      <div class="hero-cta">
+        <a class="btn btn-p" href="#book"><svg class="i"><use href="#i-cal"/></svg>Book a consultation</a>
+        <a class="btn btn-o" href="#services">Explore services</a>
+      </div>
+      <div class="proof"><div class="faces"><span>G</span><span>H</span><span>I</span><span>A</span></div>
+        <div><b>Built for partnership</b><small>Government · Hospitals · Investors · Academia</small></div></div>
+    </div>
+    <div class="panel reveal">
+      <div class="stats">
+        <div class="stat"><div class="ic"><svg class="i"><use href="#i-clip"/></svg></div><b data-n="10">10</b><span>Service areas</span></div>
+        <div class="stat"><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><b data-n="4">4</b><span>Partnership models</span></div>
+        <div class="stat"><div class="ic"><svg class="i"><use href="#i-award"/></svg></div><b data-n="7">7</b><span>Impact objectives</span></div>
+        <div class="stat"><div class="ic"><svg class="i"><use href="#i-heart"/></svg></div><b data-n="8">8</b><span>Core values</span></div>
+      </div>
+      <p class="eq"><b>People + Infrastructure + Technology + Financing + Education + Governance + Information + Innovation</b><br>Our strategic philosophy</p>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section id="services" class="alt">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge blue">What we do</span>
+      <h2>Healthcare Solutions <span class="grad-text">That Work Together</span></h2>
+      <p class="lead">Explore our core service areas. Select any card for scope, who it's for and typical deliverables.</p>
+    </div>
+    <div class="tabs" id="tabs" role="tablist"></div>
+    <div class="grid g3" id="sgrid"></div>
+    <p class="none" id="snone">No services match that search. <button class="link" onclick="resetSearch()">Clear search</button></p>
+    <div class="cta-band reveal">
+      <div><h3>Don't see what you need?</h3><p>Our approach is integrated. Tell us the challenge and we'll shape a programme around it.</p></div>
+      <a class="btn" href="#book">Discuss your project <svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section id="team">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge"><svg class="i"><use href="#i-award"/></svg>Our expertise</span>
+      <h2>Meet the <span class="grad-text">Expert Teams</span></h2>
+      <p class="lead">RiteCare is built around healthcare professionals and technology experts. Team profiles below are layout placeholders for RiteCare to complete.</p>
+    </div>
+    <div class="grid g3 team" id="tgrid" style="margin-top:48px"></div>
+  </div>
+</section>
+
+<!-- PROJECTS -->
+<section id="projects" class="alt">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge blue"><svg class="i"><use href="#i-bldg"/></svg>Health infrastructure</span>
+      <h2>Projects We <span class="grad-text">Develop &amp; Support</span></h2>
+      <p class="lead">From concept to commissioning: the facility types RiteCare is positioned to plan and develop with partners.</p>
+    </div>
+    <div class="grid g3" id="pgrid" style="margin-top:48px"></div>
+    <div class="band reveal">
+      <div><b>Concept</b><span>Feasibility &amp; site assessment</span></div>
+      <div><b>Design</b><span>Master plan &amp; architectural brief</span></div>
+      <div><b>Deliver</b><span>Procurement &amp; project management</span></div>
+      <div><b>Commission</b><span>Operational planning &amp; support</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- BOOKING -->
+<section id="book">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge"><svg class="i"><use href="#i-cal"/></svg>Start a conversation</span>
+      <h2>Book Your <span class="grad-text">Partnership Consultation</span></h2>
+      <p class="lead">Tell us what you want to explore. Four quick steps.</p>
+    </div>
+    <div class="book" id="bk" aria-live="polite"></div>
+    <p class="proto-note">Prototype wizard: nothing is sent or stored. The live version would connect to RiteCare's email or calendar.</p>
+  </div>
+</section>
+
+<!-- DIGITAL DEMO -->
+<section id="digital" class="demo">
+  <div class="wrap dg">
+    <div>
+      <span class="badge"><svg class="i"><use href="#i-wifi"/></svg>Digital health &amp; telemedicine</span>
+      <h2>Bring the Specialist <span style="color:#86efac">to the Community</span></h2>
+      <p class="lead">An eHealth kiosk lets a patient in a rural community consult a remote qualified professional, with the visit captured in a digital record and a referral sent on. Try the walk-through.</p>
+      <ul class="dl">
+        <li><b>1</b>Patient registers and gives consent</li>
+        <li><b>2</b>Guided intake: symptoms and presenting complaint</li>
+        <li><b>3</b>Matched with an available remote clinician</li>
+        <li><b>4</b>Video consultation</li>
+        <li><b>5</b>Digital record and e-referral generated</li>
+      </ul>
+      <div class="note"><b>Demo only.</b> Names, clinicians and records are fictional sample data. Nothing you enter is stored or sent. Not medical advice.</div>
+    </div>
+    <div class="kiosk"><div class="kbar"><span>RiteCare eHealth kiosk</span><i>● Demo</i></div><div class="kscr" id="ks"></div></div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge blue">Complete programme support</span>
+      <h2>Partnerships Made <span class="grad-text">Simple</span></h2>
+      <p class="lead">From first conversation to measured results: how a RiteCare engagement typically runs.</p>
+    </div>
+    <div class="jr">
+      <div class="jstep reveal"><div class="jnum">1</div><div><h3>Discovery &amp; scoping</h3><p>We define the problem, the population, the stakeholders and what success looks like, including the impact measures.</p></div>
+        <ul class="chk"><li><svg class="i"><use href="#i-check"/></svg>Needs and market analysis</li><li><svg class="i"><use href="#i-check"/></svg>Stakeholder mapping</li><li><svg class="i"><use href="#i-check"/></svg>Impact objectives</li></ul></div>
+      <div class="jstep reveal"><div class="jnum">2</div><div><h3>Feasibility &amp; design</h3><p>Evidence-based options, financial models, clinical service and workforce plans, and a technology approach.</p></div>
+        <ul class="chk"><li><svg class="i"><use href="#i-check"/></svg>Feasibility study and business plan</li><li><svg class="i"><use href="#i-check"/></svg>Service-line and equipment planning</li><li><svg class="i"><use href="#i-check"/></svg>Digital-health strategy</li></ul></div>
+      <div class="jstep reveal"><div class="jnum">3</div><div><h3>Implementation &amp; procurement</h3><p>Coordinated delivery with partners: programme set-up, procurement advisory and project management.</p></div>
+        <ul class="chk"><li><svg class="i"><use href="#i-check"/></svg>Procurement advisory</li><li><svg class="i"><use href="#i-check"/></svg>Project management</li><li><svg class="i"><use href="#i-check"/></svg>Training and capacity building</li></ul></div>
+      <div class="jstep reveal"><div class="jnum">4</div><div><h3>Operate, monitor &amp; evaluate</h3><p>Commissioning support, quality assurance and monitoring and evaluation so results are measured and reported.</p></div>
+        <ul class="chk"><li><svg class="i"><use href="#i-check"/></svg>Commissioning support</li><li><svg class="i"><use href="#i-check"/></svg>Quality improvement</li><li><svg class="i"><use href="#i-check"/></svg>Monitoring and evaluation</li></ul></div>
+    </div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section id="insights" class="alt">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge"><svg class="i"><use href="#i-mic"/></svg>RiteCare Medical Insights</span>
+      <h2>Evidence. Expertise. <span class="grad-text">Innovation.</span></h2>
+      <p class="lead">Credible healthcare knowledge, taken beyond hospitals, universities and journals directly to the public.</p>
+    </div>
+    <div class="shows">
+      <div class="show reveal"><div class="th" style="background:linear-gradient(135deg,#0284c7,#38bdf8)">Doctor Explains</div><div class="bd"><h3>Doctor Explains</h3><p>Clear explanations of conditions and care from practising doctors.</p></div></div>
+      <div class="show reveal"><div class="th" style="background:linear-gradient(135deg,#16a34a,#4ade80)">60 Seconds of Medicine</div><div class="bd"><h3>60 Seconds of Medicine</h3><p>One idea, one minute. Short, shareable and accurate.</p></div></div>
+      <div class="show reveal"><div class="th" style="background:linear-gradient(135deg,#0d9488,#2dd4bf)">Myth vs Medicine</div><div class="bd"><h3>Myth vs Medicine</h3><p>Confronting health misinformation and quackery with evidence.</p></div></div>
+      <div class="show reveal"><div class="th" style="background:linear-gradient(135deg,#1d4ed8,#60a5fa)">Rural Health Series</div><div class="bd"><h3>Rural Health Series</h3><p>Stories and solutions from underserved communities.</p></div></div>
+      <div class="show reveal"><div class="th" style="background:linear-gradient(135deg,#047857,#34d399)">Policy &amp; Healthcare</div><div class="bd"><h3>Policy &amp; Healthcare</h3><p>Financing, governance and system reform, explained.</p></div></div>
+      <div class="show reveal"><div class="th" style="background:linear-gradient(135deg,#0369a1,#22c55e)">Doctors Speak</div><div class="bd"><h3>Doctors Speak</h3><p>Also: Ask the Doctor, Healthcare Roundtable and The Nigerian Healthcare System From the Inside.</p></div></div>
+    </div>
+    <div class="pills"><span class="chip">Public health alerts</span><span class="chip">Disease prevention</span><span class="chip">Medical education</span><span class="chip">Healthcare financing</span><span class="chip">Emergency medicine</span><span class="chip">Artificial intelligence</span><span class="chip">Patient safety</span><span class="chip">Professionalism</span></div>
+  </div>
+</section>
+
+<!-- ABOUT / PARTNERS -->
+<section id="about">
+  <div class="wrap">
+    <div class="center reveal">
+      <span class="badge blue">About RiteCare</span>
+      <h2>Who We <span class="grad-text">Work With</span></h2>
+      <p class="lead">RiteCare operates through strategic partnerships. Our aim is to complement government capacity, not replace it.</p>
+    </div>
+    <div class="who">
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-bldg"/></svg></div><h3>Government</h3><ul><li>Federal, state and local governments</li><li>Ministries of Health, PHC and hospital boards</li><li>Health insurance and regulatory agencies</li></ul></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-heart"/></svg></div><h3>Healthcare institutions</h3><ul><li>Teaching, specialist and private hospitals</li><li>Diagnostic centres and laboratories</li><li>Primary healthcare centres</li></ul></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-cap"/></svg></div><h3>Academia &amp; professional bodies</h3><ul><li>Universities, medical schools, research institutes</li><li>Medical, nursing, pharmacy and laboratory bodies</li></ul></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-users"/></svg></div><h3>Corporate sector</h3><ul><li>Banks, oil &amp; gas, telecoms</li><li>Insurers, manufacturers, schools</li><li>Employer health programmes</li></ul></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-globe"/></svg></div><h3>Development sector</h3><ul><li>NGOs and foundations</li><li>International development organisations</li><li>Philanthropic and research institutions</li></ul></div>
+      <div class="card reveal"><div class="ic"><svg class="i"><use href="#i-award"/></svg></div><h3>Investors &amp; foreign partners</h3><ul><li>Healthcare and impact investors</li><li>Private equity and infrastructure investors</li><li>Family offices and strategic investors</li></ul></div>
+    </div>
+
+    <h3 class="center" style="margin-top:64px;font-size:26px">How each partnership works</h3>
+    <div class="tabs" id="ptabs" style="margin:20px 0 0"></div>
+    <div class="pm" id="pm"></div>
+
+    <h3 class="center" style="margin-top:64px;font-size:26px">Standards we commit to</h3>
+    <div class="std">
+      <span><svg class="i"><use href="#i-check"/></svg>Professional ethics</span><span><svg class="i"><use href="#i-check"/></svg>Patient confidentiality</span><span><svg class="i"><use href="#i-check"/></svg>Data protection (NDPA 2023)</span><span><svg class="i"><use href="#i-check"/></svg>Informed consent</span><span><svg class="i"><use href="#i-check"/></svg>Clinical governance</span><span><svg class="i"><use href="#i-check"/></svg>Conflict-of-interest disclosure</span><span><svg class="i"><use href="#i-check"/></svg>Evidence-based practice</span><span><svg class="i"><use href="#i-check"/></svg>Financial accountability</span>
+    </div>
+  </div>
+</section>
+
+<!-- VALUES + VISION -->
+<section class="alt">
+  <div class="wrap">
+    <div class="grid g2">
+      <div class="card reveal" style="background:var(--grad);border:0"><h3 style="color:#fff;font-size:24px">Our vision</h3><p style="color:#effff5;font-size:17px;margin-top:10px">To become a leading African healthcare solutions group, transforming healthcare access, delivery and outcomes through medical expertise, technology, innovation and strategic partnerships.</p></div>
+      <div class="card reveal"><h3 style="font-size:24px">Our mission</h3><p style="font-size:17px;margin-top:10px">To develop and implement evidence-based healthcare solutions that improve access to quality healthcare, strengthen healthcare systems, empower healthcare professionals and improve the health and wellbeing of communities.</p></div>
+    </div>
+    <div class="pills" style="margin-top:34px"><span class="chip">R Responsibility</span><span class="chip">I Innovation</span><span class="chip">T Trust</span><span class="chip">E Excellence</span><span class="chip">C Compassion</span><span class="chip">A Accountability</span><span class="chip">R Respect</span><span class="chip">E Evidence</span></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section>
+  <div class="wrap">
+    <div class="center reveal"><span class="badge">FAQ</span><h2>Common <span class="grad-text">Questions</span></h2></div>
+    <div class="faq">
+      <details><summary>Who does RiteCare work with?</summary><p>Governments and agencies at all levels, hospitals and healthcare institutions, professional bodies, universities, corporates, NGOs and development partners, and healthcare investors.</p></details>
+      <details><summary>Does RiteCare replace government health systems?</summary><p>No. The objective is to complement government capacity through innovation, expertise, technology and strategic investment.</p></details>
+      <details><summary>How does a partnership start?</summary><p>With a consultation. Book one above and tell us the challenge. We scope it together, then move to feasibility and design.</p></details>
+      <details><summary>How is personal and health data handled?</summary><p>Programmes that process personal information are designed around patient confidentiality, informed consent and the Nigeria Data Protection Act 2023.</p></details>
+      <details><summary>Is the telemedicine kiosk on this page a live service?</summary><p>No. It is a demonstration with fictional data to show how a kiosk consultation could work. No information is stored or transmitted.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="fg">
+      <div><div class="logo" style="margin-bottom:14px"><span class="mark"><svg class="i" style="fill:#fff;stroke:none"><use href="#i-plus"/></svg></span><span><b style="color:#fff">RiteCare</b><small style="color:#9fb3c2">Medical Consultants Limited</small></span></div>
+        <p style="font-size:14px;max-width:300px">Transforming healthcare through expertise, innovation and technology.</p></div>
+      <div><h4>Services</h4><ul><li><a href="#services">Consulting</a></li><li><a href="#digital">Digital health</a></li><li><a href="#projects">Infrastructure</a></li><li><a href="#insights">Medical Insights</a></li></ul></div>
+      <div><h4>Company</h4><ul><li><a href="#about">About</a></li><li><a href="#team">Experts</a></li><li><a href="#process">How we work</a></li><li><a href="capability.html">What we can deliver</a></li></ul></div>
+      <div><h4>Contact</h4><ul><li>NDDC Road, Rumuolumeni<br>Port Harcourt, Nigeria</li><li>[email to be confirmed]</li><li>[phone to be confirmed]</li></ul></div>
+    </div>
+    <div class="copy"><span>© 2026 RiteCare Medical Consultants Limited. Prototype.</span><span>Not medical advice. In an emergency call 112.</span></div>
+  </div>
+</footer>
+
+<div id="modal" role="dialog" aria-modal="true" aria-label="Service details"><div class="mbox" id="mbox"></div></div>
+
+<button id="fab" aria-expanded="false" aria-controls="chat"><svg class="i"><use href="#i-chat"/></svg>Ask RiteCare</button>
+<div id="chat" role="dialog" aria-label="Ask RiteCare assistant">
+  <div class="ch"><b>Ask RiteCare</b><small>Information about our services and partnerships</small></div>
+  <div id="msgs" aria-live="polite"></div><div id="sg"></div>
+  <form id="cf"><input id="ci" placeholder="Type your question…" aria-label="Your question" autocomplete="off"><button>Send</button></form>
+  <div class="cn">Demo assistant answering from the RiteCare profile. No medical advice. Emergency: call 112.</div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const ic=n=>`<svg class="i"><use href="#i-${n}"/></svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ---------- DATA ---------- */
+const CATS=[['all','All services'],['consulting','Consulting'],['digital','Digital health'],['infra','Infrastructure'],['public','Public health'],['emergency','Emergency care'],['education','Education']];
+const SERV=[
+ {id:'feas',cat:'consulting',icon:'clip',t:'Hospital feasibility & master planning',d:'Evidence-based studies and plans that turn a healthcare idea into a bankable, buildable project.',chips:['Feasibility','Master planning','Business plans'],eng:'Advisory project',inc:['Hospital feasibility studies','Healthcare business plans','Hospital master planning','Clinical service planning'],who:'Investors, hospitals, governments',out:'Feasibility report, business plan, master plan'},
+ {id:'invest',cat:'consulting',icon:'award',t:'Healthcare investment advisory',d:'Guidance for investors and entrepreneurs entering the healthcare market.',chips:['Market analysis','Financial modelling','Investment'],eng:'Advisory',inc:['Market analysis','Financial modelling','Healthcare investment advisory','Operational planning'],who:'Healthcare investors, entrepreneurs, family offices',out:'Market assessment, financial model, investment memo'},
+ {id:'tele',cat:'digital',icon:'video',t:'Telemedicine platforms',d:'Remote specialist consultations that reduce the geographic gap between patients and clinicians.',chips:['Remote consults','Tele-radiology','Digital referral'],eng:'Programme design',inc:['Telemedicine programme design','Remote specialist consultations','Tele-radiology and tele-pathology','Digital referral systems'],who:'Governments, hospitals, development partners',out:'Programme design, platform requirements, rollout plan'},
+ {id:'kiosk',cat:'digital',icon:'wifi',t:'eHealth kiosks & community telehealth',d:'Mobile and fixed kiosk centres that bring remote care into underserved communities.',chips:['eHealth kiosk','Community telehealth','Mobile health'],eng:'Pilot programme',inc:['eHealth centres (mobile kiosk)','Community-based telehealth','Mobile health solutions','Digital health education'],who:'State and local governments, NGOs, corporates (CSR)',out:'Pilot design, site plan, training and evaluation framework'},
+ {id:'his',cat:'digital',icon:'users',t:'Digital records & health information systems',d:'Patient records, remote monitoring and information systems designed around privacy and consent.',chips:['Digital records','Monitoring','HIS'],eng:'Strategy & design',inc:['Digital patient records','Remote patient monitoring','Health information systems','Digital-health strategy'],who:'Hospitals, health agencies',out:'Digital-health strategy, requirements, vendor guidance'},
+ {id:'fac',cat:'infra',icon:'bldg',t:'Hospital & facility development',d:'Hospitals, specialist centres and primary care facilities, from concept to commissioning.',chips:['Hospitals','PHC','Cancer centres'],eng:'Project development',inc:['Site assessment','Architectural brief development','Project management','Commissioning support'],who:'Governments, investors, institutions',out:'Site report, design brief, project plan'},
+ {id:'diag',cat:'infra',icon:'flask',t:'Diagnostic centres & equipment planning',d:'Imaging and laboratory services planning with procurement and lifecycle advice.',chips:['CT / MRI','X-ray / Ultrasound','Laboratory'],eng:'Planning & advisory',inc:['Radiology services planning','Laboratory development','Equipment procurement advisory','Equipment lifecycle planning'],who:'Hospitals, private investors',out:'Service plan, equipment schedule, procurement advice'},
+ {id:'ph',cat:'public',icon:'heart',t:'Public health programmes',d:'Prevention, screening and health-literacy programmes for communities, schools and workplaces.',chips:['Prevention','Maternal & child','NCDs'],eng:'Programme',inc:['Community health education','Disease prevention campaigns','Health screening','School and workplace health'],who:'Governments, corporates, NGOs',out:'Programme design, campaign plan, monitoring framework'},
+ {id:'research',cat:'public',icon:'flask',t:'Research & health-systems innovation',d:'Collaboration between professionals, academics and innovators on locally relevant solutions.',chips:['Health systems','AI in healthcare','Financing'],eng:'Collaboration',inc:['Health systems research','Digital health and AI research','Healthcare financing','Workforce development'],who:'Universities, research institutes, funders',out:'Research partnerships, evidence briefs'},
+ {id:'emerg',cat:'emergency',icon:'amb',t:'Emergency & ambulance systems',d:'Planning for prehospital care, emergency response and referral.',chips:['Ambulance planning','Referral systems','Preparedness'],eng:'System planning',inc:['Ambulance system planning','Mobile integrated ambulance services','Telemedicine-enabled ambulances','Emergency referral systems'],who:'Governments, hospitals, corporates',out:'System design, service model, rollout plan'},
+ {id:'aid',cat:'emergency',icon:'plus',t:'First-aid & community preparedness',d:'First-aid systems and training for schools, companies and communities.',chips:['First-aid boxes','Training','Protocols'],eng:'Product + training',inc:['Customised first-aid boxes','School and corporate first-aid systems','First-aid training','Emergency response protocols'],who:'Schools, employers, communities',out:'First-aid system, training, awareness campaign'},
+ {id:'edu',cat:'education',icon:'cap',t:'Medical education & training',d:'Continuing education for professionals and health education for the public.',chips:['CME','Telemedicine training','Leadership'],eng:'Training programme',inc:['CME programmes and clinical workshops','Healthcare leadership programmes','Telemedicine and digital-health training','Online medical education'],who:'Professional bodies, hospitals, universities',out:'Curriculum, workshops, online courses'}
+];
+const TEAM=[
+ ['Clinical Lead','Clinical governance and quality','#0284c7','CL',['Clinical service planning','Patient safety and quality']],
+ ['Healthcare Consulting Lead','Feasibility, planning and investment advisory','#16a34a','HC',['Hospital feasibility','Financial modelling']],
+ ['Digital Health Lead','Telemedicine and health information systems','#0d9488','DH',['Telemedicine design','Digital records and privacy']],
+ ['Public Health Lead','Prevention, programmes and evaluation','#1d4ed8','PH',['Programme design','Monitoring and evaluation']],
+ ['Infrastructure & Projects Lead','Facilities, equipment and delivery','#047857','IP',['Project management','Equipment planning']],
+ ['Partnerships & Policy Lead','Government and investor relations','#0369a1','PP',['Public-private partnerships','Healthcare policy']]
+];
+const PROJ=[
+ ['Hospitals & specialist hospitals','General and specialist hospitals, including cancer centres.',['Feasibility','Master plan','Equipment'],'bldg'],
+ ['Diagnostic centres','Imaging, laboratory and integrated diagnostic services.',['CT / MRI','X-ray','Laboratory'],'flask'],
+ ['Primary healthcare facilities','Strengthening the first point of care in communities.',['PHC','Community','Referral'],'heart'],
+ ['Telehealth & kiosk centres','eHealth centres and telemedicine kiosks linking communities to specialists.',['Kiosk','Telehealth','Remote'],'wifi'],
+ ['Emergency-care centres','Emergency and prehospital care facilities and systems.',['Emergency','Ambulance','Referral'],'amb'],
+ ['Mobile walk-in Get-Well centres','Mobile care units that bring services to where people are.',['Mobile','Walk-in','Outreach'],'pin'],
+ ['Medical training centres & institutes','Facilities for medical education and professional training.',['Training','CME','Institute'],'cap'],
+ ['Research centres','Spaces for collaboration between clinicians, academics and innovators.',['Research','Innovation','Academia'],'flask'],
+ ['Medical cities','Large integrated healthcare developments with phased planning.',['Master plan','Phasing','Investment'],'bldg']
+];
+const PM={gov:['Government provides','Policy + Public Infrastructure + Population Reach','RiteCare provides','Technical Expertise + Innovation + Implementation + Technology'],
+ corp:['Corporate partners provide','Funding + Corporate Networks + Market Access','RiteCare provides','Healthcare Expertise + Programme Design + Implementation + Monitoring'],
+ acad:['Universities provide','Research + Expertise + Evidence','RiteCare provides','Translation + Communication + Public Engagement + Innovation'],
+ prof:['Professional associations provide','Professional Expertise + Credibility + Membership Network','RiteCare provides','Technology + Media Infrastructure + Public Engagement + Content Distribution']};
+const PMT={gov:'Government',corp:'Corporate',acad:'Academia',prof:'Professional bodies'};
+
+/* ---------- SERVICES ---------- */
+let cat='all',q='';
+function renderTabs(){ $('#tabs').innerHTML=CATS.map(c=>`<button class="tab ${c[0]===cat?'on':''}" role="tab" aria-selected="${c[0]===cat}" data-c="${c[0]}">${c[1]}</button>`).join('');
+  $$('#tabs .tab').forEach(b=>b.onclick=()=>{cat=b.dataset.c;renderTabs();renderServ()}) }
+function renderServ(){
+  const k=q.toLowerCase();
+  const list=SERV.filter(s=>(cat==='all'||s.cat===cat)&&(!k||(s.t+' '+s.d+' '+s.chips.join(' ')+' '+s.inc.join(' ')).toLowerCase().includes(k)));
+  $('#sgrid').innerHTML=list.map(s=>`<article class="card"><div class="ic">${ic(s.icon)}</div><h3>${s.t}</h3><p>${s.d}</p>
+   <div class="chips">${s.chips.map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+   <div class="foot"><div><small>Engagement</small><b>${s.eng}</b></div><button class="link" data-id="${s.id}">Learn more ${ic('arrow')}</button></div></article>`).join('');
+  $('#snone').style.display=list.length?'none':'block';
+  $$('#sgrid .link').forEach(b=>b.onclick=()=>openModal(b.dataset.id));
+}
+function resetSearch(){q='';cat='all';$('#hq').value='';renderTabs();renderServ()}
+$('#hs').addEventListener('submit',e=>{e.preventDefault();q=$('#hq').value.trim();cat='all';renderTabs();renderServ();
+  const p=$('#hp').value; if(p){book.who=p}
+  $('#services').scrollIntoView({behavior:'smooth'})});
+
+/* ---------- MODAL ---------- */
+let lastFocus=null;
+function openModal(id){
+  const s=SERV.find(x=>x.id===id);lastFocus=document.activeElement;
+  $('#mbox').innerHTML=`<button class="x" aria-label="Close" id="mx">×</button><div class="ic" style="width:54px;height:54px;border-radius:15px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;font-size:26px">${ic(s.icon)}</div>
+   <h3>${s.t}</h3><p style="color:var(--muted)">${s.d}</p>
+   <h4>What it includes</h4><ul class="chk">${s.inc.map(i=>`<li>${ic('check')}${i}</li>`).join('')}</ul>
+   <h4>Who it's for</h4><p>${s.who}</p><h4>Typical deliverables</h4><p>${s.out}</p>
+   <div style="display:flex;gap:10px;margin-top:24px;flex-wrap:wrap"><button class="btn btn-p" id="mdisc">Discuss this service ${ic('arrow')}</button><button class="btn btn-o" id="mcl">Close</button></div>`;
+  $('#modal').classList.add('open');$('#mx').focus();
+  const close=()=>{$('#modal').classList.remove('open');lastFocus&&lastFocus.focus()};
+  $('#mx').onclick=close;$('#mcl').onclick=close;
+  $('#mdisc').onclick=()=>{close();book.topic=s.t;book.step=0;renderBook();$('#book').scrollIntoView({behavior:'smooth'})};
+}
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')$('#mx')?.click()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('open'))$('#mx').click()});
+
+/* ---------- TEAM & PROJECTS ---------- */
+$('#tgrid').innerHTML=TEAM.map(t=>`<article class="card reveal"><div class="av" style="background:${t[2]}">${t[3]}</div><h3>${t[0]}</h3><p style="color:var(--blue);font-weight:600;font-size:14px;margin-top:2px">${t[1]}</p>
+  <ul class="chk">${t[4].map(x=>`<li>${ic('check')}${x}</li>`).join('')}</ul><span class="ph" style="align-self:flex-start">Name &amp; credentials to be supplied</span></article>`).join('');
+$('#pgrid').innerHTML=PROJ.map(p=>`<article class="card proj reveal"><div class="ic">${ic(p[3])}</div><h3>${p[0]}</h3><p>${p[1]}</p><div class="chips">${p[2].map(c=>`<span class="chip">${c}</span>`).join('')}</div>
+  <div class="foot"><div><small>Support</small><b>Concept to commissioning</b></div><a class="link" href="#book" data-t="${esc(p[0])}">Discuss ${ic('arrow')}</a></div></article>`).join('');
+$$('#pgrid a.link').forEach(a=>a.onclick=()=>{book.topic=a.dataset.t;book.step=0;renderBook()});
+
+/* ---------- PARTNERSHIP TABS ---------- */
+function showPM(k){const d=PM[k];$('#pm').innerHTML=`<div class="bx"><h4>${d[0]}</h4><p>${d[1]}</p></div><div class="pl">+</div><div class="bx"><h4>${d[2]}</h4><p>${d[3]}</p></div>`;
+  $$('#ptabs .tab').forEach(t=>{t.classList.toggle('on',t.dataset.k===k)})}
+$('#ptabs').innerHTML=Object.keys(PMT).map(k=>`<button class="tab" data-k="${k}">${PMT[k]}</button>`).join('');
+$$('#ptabs .tab').forEach(t=>t.onclick=()=>showPM(t.dataset.k));showPM('gov');
+
+/* ---------- BOOKING WIZARD ---------- */
+const book={step:0,topic:'',fmt:'',day:'',slot:'',name:'',org:'',email:'',type:'Government',msg:'',who:''};
+const FMT=[['video','Video call','Online, 30 minutes','video'],['phone','Phone call','Audio only, 30 minutes','phone'],['meet','In-person meeting','Port Harcourt office or your location (to be arranged)','pin']];
+const TOP=['Consulting','Digital health','Infrastructure','Public health','Emergency care','Medical education','Medical Insights','Not sure yet'];
+function days(){const out=[],d=new Date();d.setHours(0,0,0,0);while(out.length<5){d.setDate(d.getDate()+1);if(d.getDay()%6)out.push(new Date(d))}return out}
+const fmtD=d=>d.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+function renderBook(){
+  const st=book.step,labs=['Topic','Format & time','Your details','Confirmed'];
+  let h=`<div class="steps">${labs.map((l,i)=>`<div class="${i===st?'on':''} ${i<st?'done':''}"><b>${i<st?'✓':i+1}</b>${l}</div>`).join('')}</div><div class="bbody">`;
+  if(st===0){
+    h+=`<h3>What would you like to discuss?</h3><p>Pick the closest topic. You can refine it on the call.</p><div class="opts" id="o1">${TOP.map(t=>`<button type="button" class="opt ${book.topic===t?'on':''}">${t}</button>`).join('')}</div>
+    ${book.topic&&!TOP.includes(book.topic)?`<p style="margin-top:14px;font-size:14px"><b>Selected:</b> ${esc(book.topic)}</p>`:''}
+    <div class="bfoot"><span></span><button class="btn btn-p" id="nx" ${book.topic?'':'disabled'}>Continue ${ic('arrow')}</button></div>`;
+  }else if(st===1){
+    h+=`<h3>How would you like to meet?</h3><p>Choose a format and a sample time.</p><div class="fmt" id="o2">${FMT.map(f=>`<button type="button" class="opt ${book.fmt===f[0]?'on':''}" data-k="${f[0]}"><span class="ic">${ic(f[3])}</span><span>${f[1]}<small>${f[2]}</small></span></button>`).join('')}</div>
+    <span class="lbl">Day (sample availability)</span><div class="slots" id="o3">${days().map(d=>`<button type="button" class="opt ${book.day===fmtD(d)?'on':''}">${fmtD(d)}</button>`).join('')}</div>
+    <span class="lbl">Time (WAT)</span><div class="slots" id="o4">${['09:00','10:30','12:00','14:00','15:30'].map(t=>`<button type="button" class="opt ${book.slot===t?'on':''}">${t}</button>`).join('')}</div>
+    <div class="bfoot"><button class="btn btn-o" id="bk0">Back</button><button class="btn btn-p" id="nx" ${book.fmt&&book.day&&book.slot?'':'disabled'}>Continue ${ic('arrow')}</button></div>`;
+  }else if(st===2){
+    h+=`<h3>Your details</h3><p>So we know who to expect.</p>
+    <div class="two"><div class="fld" id="f-name"><label for="bn">Full name</label><input id="bn" value="${esc(book.name)}" autocomplete="name"><div class="err-msg">Please enter your name.</div></div>
+    <div class="fld" id="f-email"><label for="be">Email</label><input id="be" type="email" value="${esc(book.email)}" autocomplete="email"><div class="err-msg">Please enter a valid email.</div></div></div>
+    <div class="two"><div class="fld"><label for="bo">Organisation</label><input id="bo" value="${esc(book.org)}"></div>
+    <div class="fld"><label for="bt">I am a…</label><select id="bt">${['Government / agency','Investor','Corporate','Hospital / institution','NGO / development partner','Academic / professional body'].map(o=>`<option ${book.type===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
+    <div class="fld"><label for="bm">Anything we should know? (optional)</label><textarea id="bm" rows="3">${esc(book.msg)}</textarea></div>
+    <div class="bfoot"><button class="btn btn-o" id="bk0">Back</button><button class="btn btn-p" id="nx">Confirm booking ${ic('arrow')}</button></div>`;
+  }else{
+    h+=`<div class="center"><div class="okmark">${ic('check')}</div><h3>Request received (demo)</h3><p>In the live version a confirmation would be emailed to ${esc(book.email)}.</p></div>
+    <div class="recap"><div><span>Topic</span><b>${esc(book.topic)}</b></div><div><span>Format</span><b>${FMT.find(f=>f[0]===book.fmt)[1]}</b></div><div><span>When</span><b>${esc(book.day)}, ${book.slot} WAT</b></div><div><span>Name</span><b>${esc(book.name)}</b></div><div><span>Organisation</span><b>${esc(book.org||'—')}</b></div></div>
+    <div class="bfoot" style="justify-content:center"><button class="btn btn-o" id="rs">Start over</button></div>`;
+  }
+  $('#bk').innerHTML=h+'</div>';wireBook();
+}
+function wireBook(){
+  const st=book.step;
+  if($('#bk0'))$('#bk0').onclick=()=>{book.step--;renderBook()};
+  if($('#rs'))$('#rs').onclick=()=>{Object.assign(book,{step:0,topic:'',fmt:'',day:'',slot:'',name:'',org:'',email:'',msg:''});renderBook()};
+  if(st===0){$$('#o1 .opt').forEach(b=>b.onclick=()=>{book.topic=b.textContent;renderBook()});$('#nx').onclick=()=>{book.step=1;renderBook()}}
+  if(st===1){$$('#o2 .opt').forEach(b=>b.onclick=()=>{book.fmt=b.dataset.k;renderBook()});$$('#o3 .opt').forEach(b=>b.onclick=()=>{book.day=b.textContent;renderBook()});$$('#o4 .opt').forEach(b=>b.onclick=()=>{book.slot=b.textContent;renderBook()});$('#nx').onclick=()=>{book.step=2;renderBook()}}
+  if(st===2)$('#nx').onclick=()=>{
+    book.name=$('#bn').value.trim();book.email=$('#be').value.trim();book.org=$('#bo').value.trim();book.type=$('#bt').value;book.msg=$('#bm').value.trim();
+    const okN=!!book.name,okE=/^\S+@\S+\.\S+$/.test(book.email);
+    $('#f-name').classList.toggle('err',!okN);$('#f-email').classList.toggle('err',!okE);
+    if(okN&&okE){book.step=3;renderBook();$('#book').scrollIntoView({behavior:'smooth'})}
+  };
+}
+
+/* ---------- KIOSK DEMO ---------- */
+const KS=$('#ks'),K={step:0,sym:new Set(),spec:0,consent:false,name:'',age:'',sex:'Female',note:''};
+const SPECS=[['Dr. A. Okoro','General practice · available now','AO'],['Dr. N. Bello','Paediatrics · ~4 min wait','NB'],['Dr. E. Henshaw','Internal medicine · ~7 min wait','EH']];
+const SYM=['Fever','Cough','Headache','Body pain','Diarrhoea','Skin rash','Breathing difficulty','Chest pain'];
+function kRender(){
+  const s=K.step;let h=`<div class="kp">${[0,1,2,3,4].map(i=>`<i class="${i<=s?'on':''}"></i>`).join('')}</div>`;
+  if(s===0)h+=`<div class="kb"><h3>Welcome</h3><p class="s">See a qualified clinician remotely, from your community.</p>
+   <div class="fld"><label for="kn">Full name (sample)</label><input id="kn" value="${esc(K.name)}" placeholder="e.g. Ada Obi"></div>
+   <div class="two"><div class="fld"><label for="ka">Age</label><input id="ka" type="number" min="0" max="120" value="${esc(K.age)}"></div><div class="fld"><label for="kx">Sex</label><select id="kx"><option ${K.sex==='Female'?'selected':''}>Female</option><option ${K.sex==='Male'?'selected':''}>Male</option></select></div></div>
+   <label class="cons"><input type="checkbox" id="kc" ${K.consent?'checked':''}> I consent to a remote consultation and to my information being used for my care, in line with the Nigeria Data Protection Act 2023. (Demo text)</label></div>
+   <div class="kf"><span></span><button class="btn btn-p btn-sm" id="kn1">Continue ${ic('arrow')}</button></div>`;
+  else if(s===1)h+=`<div class="kb"><h3>What brings you in?</h3><p class="s">Tap all that apply.</p><div class="cks" id="cks">${SYM.map(x=>`<button type="button" class="ck ${K.sym.has(x)?'on':''}">${x}</button>`).join('')}</div>
+   <div class="fld" style="margin-top:14px"><label for="kt">Anything else?</label><textarea id="kt" rows="2">${esc(K.note)}</textarea></div>
+   <div class="warn" id="kw">Breathing difficulty or chest pain can be an emergency. A real kiosk would alert the attendant and advise calling 112 immediately.</div></div>
+   <div class="kf"><button class="btn btn-o btn-sm" id="kb">Back</button><button class="btn btn-p btn-sm" id="kn1">Find a clinician ${ic('arrow')}</button></div>`;
+  else if(s===2)h+=`<div class="kb"><h3>Choose a clinician</h3><p class="s">Sample clinicians matched to your symptoms.</p>${SPECS.map((x,i)=>`<div class="spec ${K.spec===i?'sel':''}" data-i="${i}" tabindex="0" role="button"><div class="a">${x[2]}</div><div><strong>${x[0]}</strong><small>${x[1]}</small></div></div>`).join('')}</div>
+   <div class="kf"><button class="btn btn-o btn-sm" id="kb">Back</button><button class="btn btn-p btn-sm" id="kn1">Start consultation ${ic('arrow')}</button></div>`;
+  else if(s===3)h+=`<div class="kb"><h3>Connecting…</h3><div id="conn"><div class="spin"></div><p class="s" style="text-align:center">Connecting you to ${SPECS[K.spec][0]}</p></div></div>`;
+  else h+=`<div class="kb"><h3>Consultation complete</h3><p class="s">Digital record and referral created (sample).</p><dl class="sum"><dt>Patient</dt><dd>${esc(K.name||'Sample patient')}${K.age?', '+esc(K.age):''} · ${esc(K.sex)}</dd>
+   <dt>Presenting symptoms</dt><dd>${esc([...K.sym].join(', ')||'None selected')}${K.note?' — '+esc(K.note):''}</dd><dt>Clinician</dt><dd>${SPECS[K.spec][0]}</dd><dt>Plan</dt><dd>Sample plan: review in 48 hours. Referral sent to nearest facility.</dd><dt>Record ID</dt><dd>RC-DEMO-${String(Date.now()).slice(-6)}</dd></dl></div>
+   <div class="kf"><button class="btn btn-o btn-sm" id="krs">↺ Restart demo</button></div>`;
+  KS.innerHTML=h;kWire();
+}
+function kWire(){
+  const g=id=>document.getElementById(id),s=K.step;
+  if(g('kb'))g('kb').onclick=()=>{K.step--;kRender()};
+  if(g('krs'))g('krs').onclick=()=>{Object.assign(K,{step:0,sym:new Set(),spec:0,consent:false,name:'',age:'',note:''});kRender()};
+  if(s===0)g('kn1').onclick=()=>{K.name=g('kn').value;K.age=g('ka').value;K.sex=g('kx').value;K.consent=g('kc').checked;if(!K.consent){g('kc').parentElement.style.color='#b91c1c';g('kc').focus();return}K.step=1;kRender()};
+  if(s===1){$$('#cks .ck').forEach(c=>c.onclick=()=>{const t=c.textContent;K.sym.has(t)?K.sym.delete(t):K.sym.add(t);c.classList.toggle('on');g('kw').style.display=(K.sym.has('Breathing difficulty')||K.sym.has('Chest pain'))?'block':'none'});g('kn1').onclick=()=>{K.note=g('kt').value;K.step=2;kRender()}}
+  if(s===2){$$('.spec').forEach(e=>{const p=()=>{K.spec=+e.dataset.i;kRender()};e.onclick=p;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();p()}}});g('kn1').onclick=()=>{K.step=3;kRender()}}
+  if(s===3)setTimeout(()=>{if(K.step!==3)return;g('conn').innerHTML=`<div class="vid"><span class="rec">● LIVE (simulated)</span><div style="text-align:center"><div style="font-size:42px">👩🏾‍⚕️</div><div style="font-size:13px">${SPECS[K.spec][0]}</div></div><div class="pip">You</div></div>
+    <div class="kf"><span class="s" style="margin:0;align-self:center">Simulated call</span><button class="btn btn-p btn-sm" id="kend">End &amp; get record</button></div>`;g('kend').onclick=()=>{K.step=4;kRender()}},1800);
+}
+
+/* ---------- CHATBOT ---------- */
+const KB=[
+ [/emergenc|ambulance|prehospital|first.?aid|112/,'We plan ambulance and emergency-response systems, telemedicine-enabled ambulances and referral systems, and run first-aid programmes with customised first-aid boxes and training. If you are in an emergency right now, call 112.'],
+ [/telemed|digital|ehealth|kiosk|remote|tele.?radio|record/,'Digital health covers telemedicine platforms, remote specialist consultations, eHealth (mobile kiosk) centres, digital patient records, remote monitoring, tele-radiology and pathology, digital referrals and community telehealth. Try the kiosk walk-through on this page.'],
+ [/consult|feasib|master ?plan|business plan|advis|book/,'Consulting covers hospital feasibility studies, business plans, master planning, investment advisory, programme design, facility and equipment planning, workforce planning and quality improvement. You can book a partnership consultation in the booking section.'],
+ [/infra|hospital|build|construct|project|cancer|medical city|diagnostic cent/,'We support projects from concept to commissioning: feasibility, site assessment, market analysis, master planning, architectural brief, equipment planning, financial modelling, procurement advisory and project management.'],
+ [/diagnos|mri|ct\b|x-?ray|ultrasound|laborator|radiolog/,'We help plan diagnostic centres, laboratories and radiology services (CT, MRI, X-ray, ultrasound, mammography), including equipment planning, procurement advisory and lifecycle planning.'],
+ [/insight|media|doctor explains|myth|60 sec|podcast|show|content/,'RiteCare Medical Insights is our healthcare media platform: Doctor Explains, 60 Seconds of Medicine, Myth vs Medicine, Rural Health Series, Policy & Healthcare, Healthcare Roundtable, Ask the Doctor and more.'],
+ [/public health|prevent|screen|maternal|nutrition|campaign|communit/,'Public health covers community health education, prevention campaigns, maternal and child health, non-communicable diseases, nutrition, screening, school and workplace health and health-behaviour interventions.'],
+ [/educat|train|cme|workshop|course/,'Medical education includes CME programmes, clinical workshops, healthcare leadership, telemedicine and digital-health training, emergency-care and first-aid training and medical communication training.'],
+ [/partner|collaborat|invest|fund|ppp|work with|government|corporate|ngo|donor/,'We work through partnerships. Government brings policy, public infrastructure and population reach; corporates bring funding, networks and market access; academia brings research and evidence; professional bodies bring credibility. RiteCare brings expertise, technology, implementation and monitoring.'],
+ [/data|privacy|confiden|ndpa|protection/,'We commit to patient confidentiality, informed consent and data protection, and design programmes around the Nigeria Data Protection Act 2023.'],
+ [/where|locat|address|office|headquart|port ?harcourt|contact|email|phone/,'Our headquarters is at NDDC Road, Rumuolumeni, Port Harcourt, Nigeria. Use the booking section to start a conversation.'],
+ [/vision|mission|value|about|who are you|what is ritecare|what do you do/,'RiteCare Medical Consultants Limited is a healthcare solutions, partnership and investment platform. Our vision is to be a leading African healthcare solutions group, transforming access, delivery and outcomes through expertise, technology, innovation and partnerships.'],
+ [/research|innovat|ai\b|artificial/,'Research priorities include health systems, digital health, telemedicine policy, rural healthcare, healthcare financing, AI in healthcare, health information systems, emergency and primary care and workforce development.']
+];
+const MED=/\b(i have|my (child|son|daughter|baby)|pain|fever|pregnan|symptom|dosage|medication|diagnos(e|is) me|should i take|rash on)\b/;
+function reply(t){const s=t.toLowerCase();
+  if(MED.test(s)&&!/(service|offer|provide|partner|consult)/.test(s))return "I can't give medical advice. Please speak to a qualified clinician. If this is an emergency, call 112 right away. I can tell you about RiteCare's services if that helps.";
+  for(const [re,a] of KB)if(re.test(s))return a;
+  return "I can answer questions about RiteCare's services: consulting, digital health and telemedicine, infrastructure, Medical Insights, public health, education, emergency care and partnerships. Which would you like to know about?"}
+function say(t,c){const d=document.createElement('div');d.className='m '+c;d.textContent=t;$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9}
+function ask(t){say(t,'u');setTimeout(()=>say(reply(t),'b'),350)}
+say("Hello! I can tell you about RiteCare's services and how to partner with us. What would you like to know?",'b');
+['What do you do?','Telemedicine','Partner with us','Infrastructure projects'].forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>ask(t);$('#sg').appendChild(b)});
+$('#fab').onclick=()=>{const o=$('#chat').classList.toggle('open');$('#fab').setAttribute('aria-expanded',o);if(o)$('#ci').focus()};
+$('#cf').addEventListener('submit',e=>{e.preventDefault();const v=$('#ci').value.trim();if(v){ask(v);$('#ci').value=''}});
+
+/* ---------- misc ---------- */
+$$('#nav a').forEach(a=>a.addEventListener('click',()=>$('#nav').classList.remove('open')));
+if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.12});$$('.reveal').forEach(r=>io.observe(r))}else $$('.reveal').forEach(r=>r.classList.add('in'));
+renderTabs();renderServ();renderBook();kRender();
+</script>
+</body>
+</html>
