@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiteCare Medical Consultants Limited — Healthcare. Innovation. Technology. Impact.</title>
+<meta name="description" content="Transforming healthcare through expertise, innovation and technology. Healthcare consulting, digital health, telemedicine, infrastructure and public health for Nigeria and Africa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Fraunces:opsz,wght@9..144,600;9..144,700&display=swap" rel="stylesheet">
+<style>
+/* ===== BRAND TOKENS — swap these when the real RiteCare brand is supplied ===== */
+:root{
+  --brand:#0f766e;        /* primary (placeholder teal) */
+  --brand-dark:#0b4f4a;
+  --brand-soft:#e6f4f2;
+  --accent:#d97706;       /* accent (placeholder amber) */
+  --ink:#10201f;
+  --muted:#4d6361;
+  --line:#dbe6e4;
+  --bg:#ffffff;
+  --bg-alt:#f5f9f8;
+  --radius:16px;
+  --font-body:'Inter',system-ui,sans-serif;
+  --font-head:'Fraunces',Georgia,serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--font-body);color:var(--ink);background:var(--bg);line-height:1.6;-webkit-font-smoothing:antialiased}
+img,svg{max-width:100%}
+a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--font-head);line-height:1.15;letter-spacing:-.01em}
+h2{font-size:clamp(28px,4vw,40px);margin-bottom:14px}
+h3{font-size:20px}
+.eyebrow{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--brand);margin-bottom:12px}
+.lead{font-size:18px;color:var(--muted);max-width:680px}
+section{padding:88px 0}
+section.alt{background:var(--bg-alt)}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:600;font-size:15px;text-decoration:none;border:2px solid transparent;cursor:pointer;font-family:inherit;transition:.15s}
+.btn-primary{background:var(--brand);color:#fff}
+.btn-primary:hover{background:var(--brand-dark)}
+.btn-ghost{border-color:var(--brand);color:var(--brand);background:transparent}
+.btn-ghost:hover{background:var(--brand-soft)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+
+/* nav */
+header.nav{position:sticky;top:0;z-index:50;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav-inner{display:flex;align-items:center;justify-content:space-between;height:68px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-family:var(--font-head);font-weight:700;font-size:22px;color:var(--brand-dark)}
+.brand svg{width:30px;height:30px}
+.brand small{display:block;font-family:var(--font-body);font-size:9px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-top:-3px}
+nav ul{display:flex;gap:26px;list-style:none;align-items:center}
+nav a{text-decoration:none;font-size:14px;font-weight:500;color:var(--muted)}
+nav a:hover{color:var(--brand)}
+.menu-btn{display:none;background:none;border:0;font-size:26px;cursor:pointer}
+
+/* hero */
+.hero{padding:96px 0 80px;background:
+  radial-gradient(1000px 420px at 85% -10%,var(--brand-soft),transparent 60%),
+  linear-gradient(180deg,#fff,var(--bg-alt))}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center}
+.hero h1{font-size:clamp(36px,5.4vw,60px);margin-bottom:20px}
+.hero h1 em{font-style:normal;color:var(--brand)}
+.hero .lead{margin-bottom:30px}
+.hero-cta{display:flex;gap:12px;flex-wrap:wrap}
+.tagrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:34px}
+.tag{font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--brand-dark)}
+.equation{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:26px;box-shadow:0 20px 50px -30px rgba(15,118,110,.45)}
+.equation h3{font-size:15px;color:var(--muted);font-family:var(--font-body);font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-bottom:14px}
+.eq-items{display:flex;flex-wrap:wrap;gap:8px}
+.eq-items span{background:var(--brand-soft);color:var(--brand-dark);font-weight:600;font-size:14px;padding:7px 12px;border-radius:10px}
+.eq-items i{font-style:normal;color:var(--accent);font-weight:800;align-self:center}
+.equation p{margin-top:16px;color:var(--muted);font-size:14px}
+
+/* cards */
+.grid{display:grid;gap:20px}
+.g3{grid-template-columns:repeat(3,1fr)}
+.g2{grid-template-columns:repeat(2,1fr)}
+.g4{grid-template-columns:repeat(4,1fr)}
+.card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:26px;transition:.2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 18px 40px -26px rgba(16,32,31,.5)}
+.card .ic{width:44px;height:44px;border-radius:12px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;margin-bottom:16px;font-size:22px}
+.card h3{margin-bottom:8px}
+.card p,.card li{color:var(--muted);font-size:15px}
+.card ul{padding-left:18px;margin-top:8px}
+.sec-head{margin-bottom:44px}
+
+/* mission/vision */
+.mv{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:36px}
+.mv .card{background:var(--brand-dark);color:#fff;border:0}
+.mv .card p{color:#cfe8e5;font-size:17px}
+.mv .card h3{color:#fff}
+
+/* values */
+.values{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:20px}
+.val{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.val b{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--brand);color:#fff;font-family:var(--font-head);margin-bottom:10px}
+.val strong{display:block}
+.val span{font-size:13.5px;color:var(--muted)}
+
+/* DEMO */
+.demo{background:linear-gradient(160deg,var(--brand-dark),#082f2c);color:#fff}
+.demo .eyebrow{color:#7fe0d4}
+.demo .lead{color:#bfdad6}
+.demo-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+.demo ul.steps{list-style:none;margin-top:26px;display:grid;gap:10px}
+.demo ul.steps li{display:flex;gap:12px;align-items:flex-start;color:#d3e9e6;font-size:15px}
+.demo ul.steps b{flex:none;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.14);display:grid;place-items:center;font-size:13px}
+.notice{margin-top:24px;font-size:13px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);padding:12px 14px;border-radius:12px;color:#d3e9e6}
+.kiosk{background:#f7fbfa;color:var(--ink);border-radius:26px;padding:12px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);max-width:480px;margin-left:auto;width:100%}
+.kiosk-bar{display:flex;justify-content:space-between;align-items:center;padding:6px 14px 10px;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.kiosk-bar .live{color:var(--accent)}
+.kiosk-screen{background:#fff;border-radius:18px;border:1px solid var(--line);padding:24px;min-height:430px;display:flex;flex-direction:column}
+.kiosk-progress{display:flex;gap:6px;margin-bottom:20px}
+.kiosk-progress i{flex:1;height:5px;border-radius:5px;background:var(--line)}
+.kiosk-progress i.on{background:var(--brand)}
+.kiosk-screen h3{margin-bottom:8px}
+.kiosk-screen p.s{color:var(--muted);font-size:14px;margin-bottom:16px}
+.k-body{flex:1}
+.k-foot{display:flex;justify-content:space-between;gap:10px;margin-top:18px}
+.k-foot .btn{padding:10px 18px;font-size:14px}
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.06em}
+.field input,.field select,.field textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff;color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:13.5px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:13px;color:var(--muted);margin-top:10px}
+.spec{display:flex;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.spec .av{width:42px;height:42px;border-radius:50%;background:var(--brand-soft);display:grid;place-items:center;color:var(--brand-dark);font-weight:700}
+.spec small{color:var(--muted);display:block;font-size:12px}
+.spec.sel{border-color:var(--brand);background:var(--brand-soft)}
+.video{background:#0b1e1d;border-radius:14px;height:190px;position:relative;display:grid;place-items:center;color:#7fe0d4;overflow:hidden}
+.video .pip{position:absolute;right:10px;bottom:10px;width:70px;height:90px;border-radius:10px;background:#16403d;display:grid;place-items:center;font-size:11px;color:#9bd}
+.video .rec{position:absolute;left:12px;top:10px;font-size:11px;color:#ff8a8a;font-weight:700}
+.rec-row{display:flex;gap:10px;margin-top:12px}
+.rec-row .btn{flex:1;justify-content:center;padding:9px;font-size:13px}
+.sumbox{border:1px dashed var(--line);border-radius:12px;padding:14px;font-size:13.5px;background:var(--bg-alt)}
+.sumbox dt{font-weight:700;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:8px}
+.sumbox dt:first-child{margin-top:0}
+.sumbox dd{margin:0}
+.spinner{width:34px;height:34px;border:4px solid var(--brand-soft);border-top-color:var(--brand);border-radius:50%;animation:sp 1s linear infinite;margin:30px auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* insights */
+.shows{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.show{border:1px solid var(--line);background:#fff;border-radius:var(--radius);overflow:hidden}
+.show .thumb{height:120px;display:grid;place-items:center;color:#fff;font-family:var(--font-head);font-size:20px;padding:12px;text-align:center}
+.show .body{padding:16px}
+.show h3{font-size:17px;margin-bottom:4px}
+.show p{font-size:13.5px;color:var(--muted)}
+.t1{background:linear-gradient(135deg,#0f766e,#14b8a6)}.t2{background:linear-gradient(135deg,#b45309,#f59e0b)}.t3{background:linear-gradient(135deg,#1d4ed8,#60a5fa)}
+.t4{background:linear-gradient(135deg,#7c3aed,#a78bfa)}.t5{background:linear-gradient(135deg,#be123c,#fb7185)}.t6{background:linear-gradient(135deg,#047857,#34d399)}
+.pill-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.pill-list span{font-size:13px;padding:6px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand-dark);font-weight:600}
+
+/* partnership tabs */
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:22px}
+.tab{padding:10px 18px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;cursor:pointer;font-family:inherit;color:var(--muted)}
+.tab.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.pm{display:grid;grid-template-columns:1fr auto 1fr;gap:20px;align-items:stretch}
+.pm .box{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.pm .box h4{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--brand);margin-bottom:10px}
+.pm .box p{font-size:20px;font-family:var(--font-head);line-height:1.35}
+.pm .plus{align-self:center;font-size:30px;color:var(--accent);font-weight:800}
+
+/* compare */
+table.cmp{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.cmp th,.cmp td{padding:13px 18px;text-align:left;font-size:15px;border-bottom:1px solid var(--line)}
+.cmp th{background:var(--bg-alt);font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.cmp td:last-child{color:var(--brand-dark);font-weight:600}
+.cmp tr:last-child td{border-bottom:0}
+
+/* impact */
+.impact{display:grid;grid-template-columns:repeat(7,1fr);gap:12px}
+.imp{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;text-align:center}
+.imp b{display:block;font-size:12px;letter-spacing:.1em;color:var(--brand);margin-bottom:6px}
+.imp span{font-size:12.5px;color:var(--muted);line-height:1.4;display:block}
+
+/* contact */
+.contact{display:grid;grid-template-columns:1fr 1fr;gap:48px}
+.contact form .field input,.contact form .field select,.contact form .field textarea{background:#fff}
+.addr{margin-top:24px;color:var(--muted);font-size:15px}
+.addr strong{color:var(--ink)}
+footer{background:#0a1918;color:#9db5b2;padding:44px 0;font-size:14px}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer b{color:#fff}
+.proto-flag{background:var(--accent);color:#fff;text-align:center;font-size:13px;font-weight:600;padding:8px 12px}
+
+/* chatbot */
+#chat-fab{position:fixed;right:22px;bottom:22px;z-index:80;background:var(--brand);color:#fff;border:0;border-radius:999px;padding:14px 20px;font-weight:700;font-family:inherit;font-size:15px;cursor:pointer;box-shadow:0 14px 34px -10px rgba(15,118,110,.7)}
+#chat{position:fixed;right:22px;bottom:84px;z-index:80;width:370px;max-width:calc(100vw - 32px);height:520px;max-height:calc(100vh - 110px);background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 30px 70px -20px rgba(0,0,0,.4);display:none;flex-direction:column;overflow:hidden}
+#chat.open{display:flex}
+.ch-head{background:var(--brand);color:#fff;padding:14px 16px}
+.ch-head b{display:block}
+.ch-head small{opacity:.85;font-size:12px}
+.ch-msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg-alt)}
+.m{max-width:86%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.5}
+.m.bot{background:#fff;border:1px solid var(--line);align-self:flex-start}
+.m.me{background:var(--brand);color:#fff;align-self:flex-end}
+.ch-sugg{display:flex;gap:6px;flex-wrap:wrap;padding:8px 14px 0;background:var(--bg-alt)}
+.ch-sugg button{font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;font-family:inherit;color:var(--brand-dark)}
+.ch-form{display:flex;border-top:1px solid var(--line)}
+.ch-form input{flex:1;border:0;padding:14px;font:inherit;font-size:14px;outline:none}
+.ch-form button{border:0;background:none;color:var(--brand);font-weight:700;padding:0 16px;cursor:pointer;font-family:inherit}
+.ch-note{font-size:11px;color:var(--muted);padding:6px 14px;background:var(--bg-alt);border-top:1px solid var(--line)}
+
+@media(max-width:960px){
+  .hero-grid,.demo-grid,.contact{grid-template-columns:1fr}
+  .g3,.g4,.shows{grid-template-columns:1fr 1fr}
+  .values{grid-template-columns:1fr 1fr}
+  .impact{grid-template-columns:repeat(3,1fr)}
+  .kiosk{margin:0 auto}
+  nav ul{display:none;position:absolute;top:68px;left:0;right:0;background:#fff;flex-direction:column;padding:20px 24px;border-bottom:1px solid var(--line);gap:16px;align-items:flex-start}
+  nav ul.open{display:flex}
+  .menu-btn{display:block}
+}
+@media(max-width:620px){
+  section{padding:60px 0}
+  .g3,.g4,.g2,.shows,.mv{grid-template-columns:1fr}
+  .pm{grid-template-columns:1fr}.pm .plus{text-align:center}
+  .impact{grid-template-columns:1fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div class="proto-flag">Design prototype — placeholder brand styling and demo data. Not a live medical service.</div>
+
+<header class="nav">
+  <div class="wrap nav-inner">
+    <a class="brand" href="#top" aria-label="RiteCare home">
+      <!-- LOGO PLACEHOLDER: replace with real logo asset -->
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--brand)"/><path d="M13 7h6v6h6v6h-6v6h-6v-6H7v-6h6z" fill="#fff"/></svg>
+      <span>RiteCare<small>Medical Consultants Ltd</small></span>
+    </a>
+    <nav aria-label="Main">
+      <button class="menu-btn" aria-label="Menu" onclick="document.getElementById('menu').classList.toggle('open')">☰</button>
+      <ul id="menu">
+        <li><a href="#about">About</a></li>
+        <li><a href="#areas">What we do</a></li>
+        <li><a href="#digital">Digital health</a></li>
+        <li><a href="#insights">Medical Insights</a></li>
+        <li><a href="#partner">Partner with us</a></li>
+        <li><a class="btn btn-primary" href="#contact" style="color:#fff;padding:9px 18px">Start a conversation</a></li>
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="eyebrow">Healthcare. Innovation. Technology. Impact.</span>
+      <h1>Transforming healthcare through <em>expertise, innovation</em> and technology.</h1>
+      <p class="lead">RiteCare Medical Consultants Limited is a healthcare solutions, partnership and investment platform helping Nigeria and Africa improve access, quality and outcomes — from hospital planning to telemedicine.</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="#partner">Partner with us</a>
+        <a class="btn btn-ghost" href="#digital">Try the telemedicine demo</a>
+      </div>
+      <div class="tagrow"><span class="tag">Consulting</span><span class="tag">Digital health</span><span class="tag">Infrastructure</span><span class="tag">Public health</span><span class="tag">Medical media</span></div>
+    </div>
+    <aside class="equation" aria-label="Strategic philosophy">
+      <h3>Our strategic philosophy</h3>
+      <div class="eq-items">
+        <span>People</span><i>+</i><span>Infrastructure</span><i>+</i><span>Technology</span><i>+</i><span>Financing</span><i>+</i><span>Education</span><i>+</i><span>Governance</span><i>+</i><span>Information</span><i>+</i><span>Innovation</span>
+      </div>
+      <p>Africa's healthcare challenges cannot be solved by hospitals alone. Transformation needs every layer of the ecosystem to improve together.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">About RiteCare</span>
+      <h2>One platform across the healthcare ecosystem</h2>
+      <p class="lead">Healthcare should be accessible, evidence-based, professionally delivered, technologically enabled and centred on the needs of people. We bring medical expertise, technology and strategic partnerships under one vision.</p>
+    </div>
+    <div class="mv">
+      <div class="card"><h3>Our vision</h3><p>To become a leading African healthcare solutions group, transforming healthcare access, delivery and outcomes through medical expertise, technology, innovation and strategic partnerships.</p></div>
+      <div class="card"><h3>Our mission</h3><p>To develop and implement evidence-based healthcare solutions that improve access to quality healthcare, strengthen healthcare systems, empower healthcare professionals and improve the health and wellbeing of communities.</p></div>
+    </div>
+    <h3 style="margin:48px 0 4px">Core values: R·I·T·E·C·A·R·E</h3>
+    <div class="values">
+      <div class="val"><b>R</b><strong>Responsibility</strong><span>We own the quality and impact of our work.</span></div>
+      <div class="val"><b>I</b><strong>Innovation</strong><span>We keep finding better ways to solve healthcare problems.</span></div>
+      <div class="val"><b>T</b><strong>Trust</strong><span>Professionalism, transparency and integrity.</span></div>
+      <div class="val"><b>E</b><strong>Excellence</strong><span>High standards in delivery and consulting.</span></div>
+      <div class="val"><b>C</b><strong>Compassion</strong><span>The human being behind every challenge.</span></div>
+      <div class="val"><b>A</b><strong>Accountability</strong><span>Results we answer for to partners and beneficiaries.</span></div>
+      <div class="val"><b>R</b><strong>Respect</strong><span>For patients, professionals, communities and partners.</span></div>
+      <div class="val"><b>E</b><strong>Evidence</strong><span>Recommendations grounded in credible evidence.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- BUSINESS AREAS -->
+<section id="areas" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">What we do</span>
+      <h2>Core business areas</h2>
+      <p class="lead">Built to work through partnerships with government, hospitals, investors, academia and communities, complementing public systems rather than replacing them.</p>
+    </div>
+    <div class="grid g3">
+      <article class="card"><div class="ic">📋</div><h3>Healthcare consulting</h3><p>Feasibility studies, business plans, hospital master planning, clinical service and workforce planning, quality improvement and digital-health strategy.</p></article>
+      <article class="card"><div class="ic">📡</div><h3>Digital health &amp; telemedicine</h3><p>Telemedicine platforms, remote specialist consultations, eHealth kiosks, digital records, referral systems and community telehealth.</p></article>
+      <article class="card"><div class="ic">🏥</div><h3>Health infrastructure</h3><p>From concept and site assessment to equipment planning, financial modelling, procurement advisory and commissioning support.</p></article>
+      <article class="card"><div class="ic">🎙️</div><h3>Medical Insights</h3><p>A healthcare media platform bringing credible medical knowledge to the public: evidence, expertise, innovation.</p></article>
+      <article class="card"><div class="ic">🌍</div><h3>Public health</h3><p>Community education, prevention campaigns, maternal and child health, NCDs, nutrition, screening and health literacy.</p></article>
+      <article class="card"><div class="ic">🎓</div><h3>Medical education</h3><p>CME programmes, clinical workshops, leadership, telemedicine, digital-health and emergency-care training.</p></article>
+      <article class="card"><div class="ic">🚑</div><h3>Emergency care</h3><p>Ambulance system planning, emergency response and referral systems, telemedicine-enabled ambulances and preparedness programmes.</p></article>
+      <article class="card"><div class="ic">🩹</div><h3>First-aid &amp; preparedness</h3><p>Customised first-aid boxes, school and corporate first-aid systems, training, protocols and awareness campaigns.</p></article>
+      <article class="card"><div class="ic">🔬</div><h3>Diagnostics &amp; medical technology</h3><p>Diagnostic-centre development, equipment planning and procurement advisory, laboratory and radiology services planning.</p></article>
+    </div>
+  </div>
+</section>
+
+<!-- DIGITAL HEALTH DEMO -->
+<section id="digital" class="demo">
+  <div class="wrap demo-grid">
+    <div>
+      <span class="eyebrow">Digital health &amp; telemedicine</span>
+      <h2>Bring the specialist to the community</h2>
+      <p class="lead">An eHealth kiosk lets a patient in a rural community consult a remote qualified professional, with the visit captured in a digital record and referral sent on. Try the walk-through.</p>
+      <ul class="steps">
+        <li><b>1</b>Patient registers and gives consent</li>
+        <li><b>2</b>Guided intake: symptoms and presenting complaint</li>
+        <li><b>3</b>Matched with an available remote clinician</li>
+        <li><b>4</b>Video consultation</li>
+        <li><b>5</b>Digital record and e-referral generated</li>
+      </ul>
+      <div class="notice"><strong>Demo only.</strong> All names, readings and clinicians shown are fictional sample data. No information entered here is stored or sent anywhere. Not medical advice.</div>
+    </div>
+    <div class="kiosk" aria-label="Telemedicine kiosk demo">
+      <div class="kiosk-bar"><span>RiteCare eHealth kiosk</span><span class="live">● Demo</span></div>
+      <div class="kiosk-screen" id="ks"></div>
+    </div>
+  </div>
+</section>
+
+<!-- MEDICAL INSIGHTS -->
+<section id="insights">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">RiteCare Medical Insights</span>
+      <h2>Evidence. Expertise. Innovation. Better healthcare.</h2>
+      <p class="lead">Credible healthcare knowledge, taken beyond hospitals, universities, conferences and journals directly to the public.</p>
+    </div>
+    <div class="shows">
+      <div class="show"><div class="thumb t1">Doctor Explains</div><div class="body"><h3>Doctor Explains</h3><p>Clear explanations of conditions and care from practising doctors.</p></div></div>
+      <div class="show"><div class="thumb t2">60 Seconds of Medicine</div><div class="body"><h3>60 Seconds of Medicine</h3><p>One idea, one minute. Short, shareable and accurate.</p></div></div>
+      <div class="show"><div class="thumb t3">Myth vs Medicine</div><div class="body"><h3>Myth vs Medicine</h3><p>Confronting health misinformation and quackery with evidence.</p></div></div>
+      <div class="show"><div class="thumb t4">Rural Health Series</div><div class="body"><h3>Rural Health Series</h3><p>Stories and solutions from underserved communities.</p></div></div>
+      <div class="show"><div class="thumb t5">Policy &amp; Healthcare</div><div class="body"><h3>Policy &amp; Healthcare</h3><p>Financing, governance and system reform, explained.</p></div></div>
+      <div class="show"><div class="thumb t6">The Nigerian Healthcare System From the Inside</div><div class="body"><h3>Healthcare System From the Inside</h3><p>Frank conversations with the people who run it. Also: Doctors Speak, Ask the Doctor and the RiteCare Healthcare Roundtable.</p></div></div>
+    </div>
+    <div class="pill-list">
+      <span>Public health alerts</span><span>Disease prevention</span><span>Medical education</span><span>Healthcare financing</span><span>Emergency medicine</span><span>Artificial intelligence</span><span>Patient safety</span><span>Health misinformation</span><span>Professionalism</span>
+    </div>
+  </div>
+</section>
+
+<!-- PARTNERSHIP -->
+<section id="partner" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Our partnership model</span>
+      <h2>Designed to work with others, not in isolation</h2>
+      <p class="lead">Each partner brings what they do best. Select a partner type to see how the model works.</p>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab on" data-k="gov" role="tab">Government</button>
+      <button class="tab" data-k="corp" role="tab">Corporate</button>
+      <button class="tab" data-k="acad" role="tab">Academia</button>
+      <button class="tab" data-k="prof" role="tab">Professional bodies</button>
+    </div>
+    <div class="pm" id="pm"></div>
+
+    <h3 style="margin:64px 0 18px">The RiteCare approach</h3>
+    <table class="cmp">
+      <thead><tr><th>Traditional approach</th><th>RiteCare approach</th></tr></thead>
+      <tbody>
+        <tr><td>Clinical services only</td><td>Healthcare ecosystem</td></tr>
+        <tr><td>Hospital-centred</td><td>Patient- and population-centred</td></tr>
+        <tr><td>Physical healthcare</td><td>Physical + digital</td></tr>
+        <tr><td>Treatment</td><td>Prevention + treatment</td></tr>
+        <tr><td>Individual projects</td><td>Integrated programmes</td></tr>
+        <tr><td>Local expertise only</td><td>Local expertise + global collaboration</td></tr>
+        <tr><td>Medical information in professional spaces</td><td>Medical information for the public</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- IMPACT + GOVERNANCE -->
+<section id="impact">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="eyebrow">Social impact framework</span>
+      <h2>Success is measured by healthcare impact</h2>
+      <p class="lead">Not simply by revenue.</p>
+    </div>
+    <div class="impact">
+      <div class="imp"><b>ACCESS</b><span>More people reaching the right care</span></div>
+      <div class="imp"><b>QUALITY</b><span>Safer, better care</span></div>
+      <div class="imp"><b>KNOWLEDGE</b><span>Health literacy and professional knowledge</span></div>
+      <div class="imp"><b>TECHNOLOGY</b><span>Appropriate digital-health solutions</span></div>
+      <div class="imp"><b>PREVENTION</b><span>Early intervention first</span></div>
+      <div class="imp"><b>CAPACITY</b><span>Stronger workforce and institutions</span></div>
+      <div class="imp"><b>INNOVATION</b><span>Locally relevant solutions</span></div>
+    </div>
+    <div class="grid g2" style="margin-top:40px">
+      <div class="card"><h3>Governance &amp; professional standards</h3><ul><li>Professional ethics and patient confidentiality</li><li>Data protection and informed consent</li><li>Clinical and corporate governance</li><li>Transparency, conflict-of-interest disclosure, financial accountability</li></ul><p style="margin-top:10px">Programmes that process personal data are designed around the Nigeria Data Protection Act 2023.</p></div>
+      <div class="card"><h3>Our commitment to government and partners</h3><p>We complement government capacity through innovation, expertise, technology and strategic investment: public-private partnerships, technical assistance, primary healthcare strengthening, capacity building, monitoring and evaluation.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact" class="alt">
+  <div class="wrap contact">
+    <div>
+      <span class="eyebrow">Partner with us</span>
+      <h2>Let's design the first project together</h2>
+      <p class="lead">Tell us about your organisation and the healthcare challenge you want to address. We'll respond with how we could help.</p>
+      <p class="addr"><strong>Headquarters</strong><br>RiteCare Medical Consultants Limited<br>NDDC Road, Rumuolumeni<br>Port Harcourt, Nigeria<br><br>
+      <!-- PLACEHOLDERS: replace with real contact details -->
+      <strong>Email:</strong> info@[domain-to-be-confirmed]<br><strong>Phone:</strong> [to be confirmed]</p>
+    </div>
+    <form id="cf" novalidate>
+      <div class="field"><label for="n">Name</label><input id="n" required></div>
+      <div class="field"><label for="o">Organisation</label><input id="o"></div>
+      <div class="field"><label for="t">I am a…</label>
+        <select id="t"><option>Government / agency</option><option>Corporate</option><option>Investor</option><option>Hospital / institution</option><option>NGO / development partner</option><option>Academic / professional body</option></select></div>
+      <div class="field"><label for="m">What would you like to explore?</label><textarea id="m" rows="4"></textarea></div>
+      <button class="btn btn-primary" type="submit">Send enquiry</button>
+      <p id="cf-ok" style="display:none;margin-top:12px;color:var(--brand-dark);font-weight:600">Prototype form: connect to email or CRM in the live version. Nothing was sent.</p>
+    </form>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><b>RiteCare Medical Consultants Limited</b><br>Transforming healthcare through expertise, innovation and technology.</div>
+    <div>NDDC Road, Rumuolumeni, Port Harcourt, Nigeria<br><a href="capability.html" style="color:#7fe0d4">What we can deliver →</a></div>
+  </div>
+</footer>
+
+<!-- CHATBOT -->
+<button id="chat-fab" aria-expanded="false" aria-controls="chat">💬 Ask RiteCare</button>
+<div id="chat" role="dialog" aria-label="Ask RiteCare assistant">
+  <div class="ch-head"><b>Ask RiteCare</b><small>Information about our services and partnerships</small></div>
+  <div class="ch-msgs" id="msgs" aria-live="polite"></div>
+  <div class="ch-sugg" id="sugg"></div>
+  <form class="ch-form" id="chf"><input id="chi" placeholder="Type your question…" aria-label="Your question" autocomplete="off"><button type="submit">Send</button></form>
+  <div class="ch-note">Demo assistant answering from the RiteCare profile. It cannot give medical advice. In an emergency call 112.</div>
+</div>
+
+<script>
+/* ===== Mobile menu closes on click ===== */
+document.querySelectorAll('#menu a').forEach(a=>a.addEventListener('click',()=>document.getElementById('menu').classList.remove('open')));
+
+/* ===== Partnership tabs ===== */
+const PM={
+ gov:['Government provides','Policy + Public Infrastructure + Population Reach','RiteCare provides','Technical Expertise + Innovation + Implementation + Technology'],
+ corp:['Corporate partners provide','Funding + Corporate Networks + Market Access','RiteCare provides','Healthcare Expertise + Programme Design + Implementation + Monitoring'],
+ acad:['Universities provide','Research + Expertise + Evidence','RiteCare provides','Translation + Communication + Public Engagement + Innovation'],
+ prof:['Professional associations provide','Professional Expertise + Credibility + Membership Network','RiteCare provides','Technology + Media Infrastructure + Public Engagement + Content Distribution']
+};
+function showPM(k){
+  const d=PM[k];
+  document.getElementById('pm').innerHTML=`<div class="box"><h4>${d[0]}</h4><p>${d[1]}</p></div><div class="plus">+</div><div class="box"><h4>${d[2]}</h4><p>${d[3]}</p></div>`;
+  document.querySelectorAll('.tab').forEach(t=>{const on=t.dataset.k===k;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
+}
+document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showPM(t.dataset.k)));
+showPM('gov');
+
+/* ===== Contact form (prototype) ===== */
+document.getElementById('cf').addEventListener('submit',e=>{e.preventDefault();document.getElementById('cf-ok').style.display='block'});
+
+/* ===== Kiosk demo ===== */
+const KS=document.getElementById('ks');
+const S={step:0,symptoms:new Set(),spec:0,consent:false,name:'',age:'',sex:'Female',complaint:''};
+const SPECS=[['Dr. A. Okoro','General practice · available now','AO'],['Dr. N. Bello','Paediatrics · ~4 min wait','NB'],['Dr. E. Henshaw','Internal medicine · ~7 min wait','EH']];
+const SYM=['Fever','Cough','Headache','Body pain','Diarrhoea','Skin rash','Breathing difficulty','Chest pain'];
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function bar(n){return `<div class="kiosk-progress">${[0,1,2,3,4].map(i=>`<i class="${i<=n?'on':''}"></i>`).join('')}</div>`}
+function render(){
+  const st=S.step;let h=bar(st);
+  if(st===0){
+    h+=`<div class="k-body"><h3>Welcome</h3><p class="s">See a qualified clinician remotely, from your community.</p>
+    <div class="field"><label for="kn">Full name (sample)</label><input id="kn" value="${esc(S.name)}" placeholder="e.g. Ada Obi"></div>
+    <div class="field"><label for="ka">Age</label><input id="ka" type="number" min="0" max="120" value="${esc(S.age)}" placeholder="e.g. 34"></div>
+    <div class="field"><label for="ks2">Sex</label><select id="ks2"><option ${S.sex==='Female'?'selected':''}>Female</option><option ${S.sex==='Male'?'selected':''}>Male</option></select></div>
+    <label class="check"><input type="checkbox" id="kc" ${S.consent?'checked':''}> I consent to a remote consultation and to my information being used for my care, in line with the Nigeria Data Protection Act 2023. (Demo text)</label></div>
+    <div class="k-foot"><span></span><button class="btn btn-primary" id="nx">Continue →</button></div>`;
+  }else if(st===1){
+    h+=`<div class="k-body"><h3>What brings you in?</h3><p class="s">Tap all that apply.</p>
+    <div class="chips" id="chips">${SYM.map(s=>`<button type="button" class="chip ${S.symptoms.has(s)?'on':''}">${s}</button>`).join('')}</div>
+    <div class="field" style="margin-top:14px"><label for="kt">Anything else?</label><textarea id="kt" rows="2" placeholder="Optional">${esc(S.complaint)}</textarea></div>
+    <div id="warn" style="display:none;background:#fff1f0;border:1px solid #f5b5ae;color:#8a1c12;padding:10px 12px;border-radius:10px;font-size:13px">Breathing difficulty or chest pain can be an emergency. A real kiosk would alert the attendant and advise calling 112 immediately.</div></div>
+    <div class="k-foot"><button class="btn btn-ghost" id="bk">← Back</button><button class="btn btn-primary" id="nx">Find a clinician →</button></div>`;
+  }else if(st===2){
+    h+=`<div class="k-body"><h3>Choose a clinician</h3><p class="s">Matched to your symptoms. Sample clinicians.</p>
+    ${SPECS.map((s,i)=>`<div class="spec ${S.spec===i?'sel':''}" data-i="${i}" tabindex="0" role="button"><div class="av">${s[2]}</div><div><strong>${s[0]}</strong><small>${s[1]}</small></div></div>`).join('')}</div>
+    <div class="k-foot"><button class="btn btn-ghost" id="bk">← Back</button><button class="btn btn-primary" id="nx">Start consultation →</button></div>`;
+  }else if(st===3){
+    h+=`<div class="k-body"><h3>Connecting…</h3><div id="conn"><div class="spinner"></div><p class="s" style="text-align:center">Connecting you to ${SPECS[S.spec][0]}</p></div></div>`;
+  }else{
+    const sy=[...S.symptoms].join(', ')||'None selected';
+    h+=`<div class="k-body"><h3>Consultation complete</h3><p class="s">Digital record and referral created (sample).</p>
+    <dl class="sumbox"><dt>Patient</dt><dd>${esc(S.name||'Sample patient')}${S.age?', '+esc(S.age):''} · ${esc(S.sex)}</dd>
+    <dt>Presenting symptoms</dt><dd>${esc(sy)}${S.complaint?' — '+esc(S.complaint):''}</dd>
+    <dt>Clinician</dt><dd>${SPECS[S.spec][0]}</dd>
+    <dt>Plan</dt><dd>Sample plan: review in 48 hours. Referral sent to nearest facility.</dd>
+    <dt>Record ID</dt><dd>RC-DEMO-${String(Date.now()).slice(-6)}</dd></dl></div>
+    <div class="k-foot"><button class="btn btn-ghost" id="rs">↺ Restart demo</button></div>`;
+  }
+  KS.innerHTML=h;wire();
+}
+function wire(){
+  const $=id=>document.getElementById(id);
+  if($('bk'))$('bk').onclick=()=>{S.step--;render()};
+  if($('rs'))$('rs').onclick=()=>{Object.assign(S,{step:0,symptoms:new Set(),spec:0,consent:false,name:'',age:'',complaint:''});render()};
+  if(S.step===0&&$('nx'))$('nx').onclick=()=>{S.name=$('kn').value;S.age=$('ka').value;S.sex=$('ks2').value;S.consent=$('kc').checked;
+    if(!S.consent){$('kc').parentElement.style.color='#b42318';$('kc').focus();return}S.step=1;render()};
+  if(S.step===1){
+    document.querySelectorAll('#chips .chip').forEach(c=>c.onclick=()=>{const t=c.textContent;S.symptoms.has(t)?S.symptoms.delete(t):S.symptoms.add(t);c.classList.toggle('on');
+      $('warn').style.display=(S.symptoms.has('Breathing difficulty')||S.symptoms.has('Chest pain'))?'block':'none'});
+    $('nx').onclick=()=>{S.complaint=$('kt').value;S.step=2;render()};
+  }
+  if(S.step===2){
+    document.querySelectorAll('.spec').forEach(e=>{const pick=()=>{S.spec=+e.dataset.i;render()};e.onclick=pick;e.onkeydown=ev=>{if(ev.key==='Enter'||ev.key===' '){ev.preventDefault();pick()}}});
+    $('nx').onclick=()=>{S.step=3;render()};
+  }
+  if(S.step===3){
+    setTimeout(()=>{ if(S.step!==3)return;
+      $('conn').innerHTML=`<div class="video"><span class="rec">● LIVE (simulated)</span><div style="text-align:center"><div style="font-size:42px">👩🏾‍⚕️</div><div style="font-size:13px">${SPECS[S.spec][0]}</div></div><div class="pip">You</div></div>
+      <div class="rec-row"><button class="btn btn-ghost" disabled>🎤 Mute</button><button class="btn btn-primary" id="end">End &amp; get record</button></div>
+      <p class="s" style="margin-top:10px;text-align:center">Simulated call. A live build would use a video provider.</p>`;
+      $('end').onclick=()=>{S.step=4;render()};
+    },1800);
+  }
+}
+render();
+
+/* ===== Chatbot (client-side demo over profile content) ===== */
+const KB=[
+ [/emergenc|ambulance|prehospital|first.?aid|112/,'We plan ambulance and emergency-response systems, telemedicine-enabled ambulances, referral systems, and school/corporate first-aid programmes with customised first-aid boxes and training. If you are in an emergency right now, call 112.'],
+ [/telemed|digital|ehealth|kiosk|remote|tele.?radio|record/,'Our digital-health area covers telemedicine platforms, remote specialist consultations, eHealth (mobile kiosk) centres, digital patient records, remote monitoring, tele-radiology and pathology, digital referrals, health information systems and community telehealth. Try the kiosk walk-through on this page.'],
+ [/consult|feasib|master ?plan|business plan|advis/,'Consulting covers hospital feasibility studies, healthcare business plans, master planning, investment advisory, programme design, facility and equipment planning, workforce planning, quality improvement, and digital-health and telemedicine programme design.'],
+ [/infra|hospital|build|construct|project|cancer|medical city|diagnostic cent/,'We support healthcare projects end to end: concept, feasibility, site assessment, market analysis, master planning, architectural brief, equipment planning, financial modelling, procurement advisory, project management and commissioning support, for hospitals, diagnostic centres, cancer centres, primary care facilities and more.'],
+ [/diagnos|mri|ct\b|x-?ray|ultrasound|laborator|radiolog/,'We help plan diagnostic centres, laboratories and radiology services (CT, MRI, X-ray, ultrasound, mammography), including equipment planning, procurement advisory and lifecycle planning.'],
+ [/insight|media|doctor explains|myth|60 sec|podcast|show|content/,'RiteCare Medical Insights is our healthcare media platform: Doctor Explains, 60 Seconds of Medicine, Myth vs Medicine, Rural Health Series, Policy & Healthcare, Healthcare Roundtable, Ask the Doctor and more.'],
+ [/public health|prevent|screen|maternal|nutrition|campaign|communit/,'Our public-health work covers community health education, prevention campaigns, maternal and child health, non-communicable diseases, nutrition, screening, school and workplace health, and health-behaviour interventions.'],
+ [/educat|train|cme|workshop|course/,'Medical education includes CME programmes, clinical workshops, healthcare leadership, telemedicine and digital-health training, emergency-care and first-aid training, and medical communication training.'],
+ [/partner|collaborat|invest|fund|ppp|work with|government|corporate|ngo|donor/,'We work through partnerships. Government brings policy, public infrastructure and population reach. Corporates bring funding, networks and market access. Academia brings research and evidence. Professional bodies bring credibility and membership networks. RiteCare brings expertise, technology, implementation and monitoring. Use the contact form to start a conversation.'],
+ [/data|privacy|confiden|ndpa|protection/,'We commit to patient confidentiality, informed consent and data protection, and design programmes around the Nigeria Data Protection Act 2023.'],
+ [/where|locat|address|office|headquart|port ?harcourt|contact|email|phone/,'Our headquarters is at NDDC Road, Rumuolumeni, Port Harcourt, Nigeria. Use the contact form on this page and the team will follow up.'],
+ [/vision|mission|value|about|who are you|what is ritecare|what do you do/,'RiteCare Medical Consultants Limited is a healthcare solutions, partnership and investment platform. Our vision is to be a leading African healthcare solutions group, transforming access, delivery and outcomes through expertise, technology, innovation and partnerships.'],
+ [/research|innovat|ai\b|artificial/,'Research and innovation priorities include health systems, digital health, telemedicine policy, rural healthcare, healthcare financing, AI in healthcare, health information systems, emergency and primary care, and workforce development.']
+];
+const MED=/\b(i have|my (child|son|daughter|baby)|pain|fever|pregnan|symptom|dosage|medication|diagnos(e|is) me|should i take|rash on)\b/;
+const msgs=document.getElementById('msgs'),sugg=document.getElementById('sugg');
+function add(t,c){const d=document.createElement('div');d.className='m '+c;d.textContent=t;msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight}
+function reply(q){
+  const s=q.toLowerCase();
+  if(MED.test(s)&&!/(service|offer|provide|partner|consult)/.test(s))return "I can't give medical advice. Please speak to a qualified clinician. If this is an emergency, call 112 right away. I can tell you about RiteCare's services if that helps.";
+  for(const [re,a] of KB) if(re.test(s)) return a;
+  return "I can answer questions about RiteCare's services: consulting, digital health and telemedicine, infrastructure, Medical Insights, public health, education, emergency care and partnerships. Which would you like to know about?";
+}
+function ask(q){add(q,'me');setTimeout(()=>add(reply(q),'bot'),350)}
+add("Hello! I can tell you about RiteCare's services and how to partner with us. What would you like to know?",'bot');
+['What do you do?','Telemedicine','Partner with us','Infrastructure projects'].forEach(q=>{const b=document.createElement('button');b.type='button';b.textContent=q;b.onclick=()=>ask(q);sugg.appendChild(b)});
+const fab=document.getElementById('chat-fab'),box=document.getElementById('chat');
+fab.onclick=()=>{const o=box.classList.toggle('open');fab.setAttribute('aria-expanded',o);if(o)document.getElementById('chi').focus()};
+document.getElementById('chf').addEventListener('submit',e=>{e.preventDefault();const i=document.getElementById('chi');const v=i.value.trim();if(v){ask(v);i.value=''}});
+</script>
+</body>
+</html>
