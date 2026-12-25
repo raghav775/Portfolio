@@ -10,6 +10,8 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import Fastify, { type FastifyReply, type FastifyRequest } from 'fastify';
 import type pg from 'pg';
 import { z } from 'zod';
+import { createProvider, Genie } from '../agent/genie.js';
+import type { LlmProvider } from '../agent/providers/types.js';
 import type { Config } from '../config.js';
 import { AppError } from '../errors.js';
 import { createMcpServer, toAppError } from '../mcp/server.js';
@@ -33,7 +35,11 @@ declare module 'fastify' {
   }
 }
 
-export async function buildApp(config: Config, pool: pg.Pool) {
+export async function buildApp(
+  config: Config,
+  pool: pg.Pool,
+  provider: LlmProvider | null = createProvider(config),
+) {
   const prod = config.NODE_ENV === 'production';
   const app = Fastify({
     logger: {
@@ -219,6 +225,13 @@ export async function buildApp(config: Config, pool: pg.Pool) {
     });
   }
 
+  // Genie is an ordinary MCP client: it uses the same endpoint and token as any other assistant.
+  const mcpUrl = () => {
+    const a = app.server.address();
+    return `http://127.0.0.1:${typeof a === 'object' && a ? a.port : config.PORT}/mcp`;
+  };
+  const genie = new Genie(pool, config, provider, mcpUrl, app.log);
+
   // --- Everything below needs a signed-in user -------------------------------
   await app.register(async (r) => {
     r.addHook('preHandler', requireUser);
@@ -313,6 +326,50 @@ export async function buildApp(config: Config, pool: pg.Pool) {
     r.post('/api/orders/:id/cancel', async (req) =>
       orders.cancelOrder(pool, uid(req), (req.params as { id: string }).id, config.LIFECYCLE_SPEED),
     );
+    r.get('/api/genie', async () => ({ engine: genie.engine }));
+    r.get('/api/genie/conversations', async (req) => ({
+      conversations: await genie.list(uid(req)),
+    }));
+    r.post('/api/genie/conversations', async (req, reply) =>
+      reply.code(201).send(await genie.create(uid(req))),
+    );
+    r.get('/api/genie/conversations/:id', async (req) =>
+      genie.messages(uid(req), z.uuid().parse((req.params as { id: string }).id)),
+    );
+    /** One chat turn. Streams events when the client accepts SSE, otherwise answers with JSON. */
+    r.post('/api/genie/conversations/:id/messages', async (req, reply) => {
+      const conversationId = z.uuid().parse((req.params as { id: string }).id);
+      const { text } = z
+        .object({ text: z.string().trim().min(1).max(2000) })
+        .strict()
+        .parse(req.body);
+      const abort = new AbortController();
+      const turn = {
+        userId: uid(req),
+        token: req.session!.token,
+        conversationId,
+        text,
+        signal: abort.signal,
+      };
+      if (!req.headers.accept?.includes('text/event-stream'))
+        return genie.turn({ ...turn, emit: () => undefined });
+      const sse = openSse(reply);
+      reply.raw.on('close', () => abort.abort());
+      try {
+        const { reply: message, meta } = await genie.turn({
+          ...turn,
+          emit: (e) => sse.send(e.type, e),
+        });
+        sse.send('done', { reply: message, meta });
+      } catch (e) {
+        if (!abort.signal.aborted) {
+          const err = toAppError(e, req.log, 'genie');
+          sse.send('error', { code: err.code, message: err.message });
+        }
+      }
+      sse.end();
+    });
+
     /** Live tracking over server-sent events; ends when the order does. */
     r.get('/api/orders/:id/events', async (req, reply) => {
       const id = (req.params as { id: string }).id;

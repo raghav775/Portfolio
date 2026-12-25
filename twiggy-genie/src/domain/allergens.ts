@@ -242,6 +242,10 @@ export function allergensInText(text: string): string[] {
     return ' ';
   });
   for (const [canon, re] of PATTERNS) if (re.test(rest)) found.add(canon);
+  // "mixed nuts" or "seafood" could be any member of the group, so all of them are assumed.
+  if (/\bnuts?\b/i.test(rest.replace(/\b(?:tree|ground|pine)[ -]?nuts?\b/gi, ' ')))
+    GROUPS.nuts!.forEach((a) => found.add(a));
+  if (/\bseafood\b/i.test(rest)) GROUPS.seafood!.forEach((a) => found.add(a));
   return [...found].sort();
 }
 

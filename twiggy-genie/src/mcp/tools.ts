@@ -172,6 +172,10 @@ export const SearchInput = {
   max_eta_minutes: z.number().int().positive().max(300).optional(),
   min_spice: z.number().int().min(0).max(5).optional().describe('Use 3 or more for "spicy"'),
   max_spice: z.number().int().min(0).max(5).optional().describe('Use 1 for "mild"'),
+  nonveg_only: z
+    .boolean()
+    .optional()
+    .describe('Only dishes with meat or fish, for a user who asked for non-veg'),
   jain: z.boolean().optional().describe('Only Jain-friendly dishes'),
   sort: z.enum(['relevance', 'price', 'rating', 'eta']).optional(),
   limit: z.number().int().min(1).max(50).optional().describe('Dishes per page, 10 by default'),

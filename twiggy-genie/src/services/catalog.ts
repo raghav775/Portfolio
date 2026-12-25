@@ -138,6 +138,7 @@ export interface SearchFilters {
   min_spice?: number | undefined;
   max_spice?: number | undefined;
   jain?: boolean | undefined;
+  nonveg_only?: boolean | undefined;
   include_closed?: boolean | undefined;
   sort?: 'relevance' | 'price' | 'rating' | 'eta' | undefined;
   limit?: number | undefined;
@@ -205,7 +206,7 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
         AND ($8::int IS NULL OR d.prep_minutes + n.travel <= $8)
         AND ($9::int IS NULL OR d.spice_level >= $9) AND ($10::int IS NULL OR d.spice_level <= $10)
         AND ($11::text IS NULL OR lower(d.cuisine) = lower($11) OR EXISTS (SELECT 1 FROM restaurant_categories k WHERE k.restaurant_id=r.id AND lower(k.category)=lower($11)))
-        AND ($12::text IS NULL OR lower(d.category) = lower($12))
+        AND ($12::text IS NULL OR lower(d.category) = lower($12)) AND (NOT $18::boolean OR d.diet='nonveg')
         AND CASE $13 WHEN 'nonveg' THEN true WHEN 'eggetarian' THEN d.diet IN ('veg','egg') WHEN 'veg' THEN d.diet='veg' ELSE d.diet='veg' AND d.jain_ok IS TRUE END
         AND (cardinality($14::text[])=0 OR (d.allergens_known AND NOT EXISTS (SELECT 1 FROM dish_allergens a WHERE a.dish_id=d.id AND a.allergen=ANY($14)))))
      SELECT *, count(*) OVER ()::int AS full_count FROM m
@@ -231,6 +232,7 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
       f.sort ?? 'relevance',
       limit,
       offset,
+      f.nonveg_only ?? false,
     ],
   );
   // Step 3: the shared guard has the last word (it also covers non-canonical allergens).
