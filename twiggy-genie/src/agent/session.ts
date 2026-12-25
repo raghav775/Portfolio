@@ -125,6 +125,8 @@ export class Session {
   placed: OrderView | null = null;
   preview: { preview: CartView; expires_at: string } | null = null;
   cart: CartView | null = null;
+  /** The part of the reply that repeats the preview, so the web app can show a card instead. */
+  previewText: string | null = null;
   private seq = 0;
   /** Captured before anything runs, so a preview made in this turn can never be placed in it. */
   private readonly pendingAtStart: GenieState['pending'];

@@ -27,6 +27,7 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
     expect(c.items[0].spice_level).toBeGreaterThanOrEqual(3);
     expect(c.items[0].allergens).not.toContain('peanut');
     expect(c.total).toBeLessThanOrEqual(300);
+    expect(r.reply).toContain(r.meta.preview_text);
     for (const part of ['Subtotal', 'delivery', 'Total', 'City centre', 'peanut'])
       expect(r.reply).toContain(part);
     expect(await u.orders()).toHaveLength(0);

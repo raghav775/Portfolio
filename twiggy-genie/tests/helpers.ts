@@ -41,7 +41,7 @@ export async function startServer(
   await migrate(pool);
   await loadCatalog(pool, fixture.restaurants, fixture.dishes.map(enrich));
   const app = await buildApp(config, pool, provider);
-  await app.listen({ port: 0, host: '127.0.0.1' });
+  await app.listen({ port: Number(over.PORT ?? 0), host: '127.0.0.1' });
   const url = `http://127.0.0.1:${(app.server.address() as AddressInfo).port}`;
 
   async function api(

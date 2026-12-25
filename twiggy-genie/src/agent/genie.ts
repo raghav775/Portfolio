@@ -201,6 +201,7 @@ export class Genie {
       engine,
       tools: s.trace,
       preview: s.preview,
+      preview_text: s.previewText,
       order: s.placed,
       options: last?.type === 'options' ? last.options : null,
       usage,

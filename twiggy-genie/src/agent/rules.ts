@@ -568,7 +568,6 @@ export function previewText(c: CartView): string {
 async function preview(s: Session, lead: string, after = ''): Promise<string> {
   const r = await s.call<{ preview: CartView }>('preview_order');
   if (!r.ok) return [lead, r.error.message].filter(Boolean).join(' ');
-  return [lead, previewText(r.data.preview), after, 'Shall I place this order?']
-    .filter(Boolean)
-    .join('\n\n');
+  s.previewText = previewText(r.data.preview);
+  return [lead, s.previewText, after, 'Shall I place this order?'].filter(Boolean).join('\n\n');
 }
