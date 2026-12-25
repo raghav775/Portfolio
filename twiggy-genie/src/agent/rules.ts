@@ -170,6 +170,21 @@ async function answer(s: Session, p: Parsed): Promise<string> {
         offer(s);
         return `There ${st.options.length === 1 ? 'is only one suggestion' : `are only ${st.options.length} suggestions`}:\n${listText(st.options)}\nWhich one should I add?`;
       }
+      // "The first one", after it has been added, does not mean a second portion.
+      if (
+        p.pick !== null &&
+        !p.terms.length &&
+        p.quantity === null &&
+        st.stage !== 'RECOMMENDING'
+      ) {
+        const c = await s.call<CartView>('view_cart');
+        const mine = c.ok ? c.data.items.filter((i) => i.yours).map((i) => i.name) : [];
+        if (mine.length)
+          return preview(
+            s,
+            `${mine.join(' and ')} ${mine.length > 1 ? 'are' : 'is'} already in your cart. For a different dish, tell me its name.`,
+          );
+      }
       const bare =
         !p.terms.length && !p.category && !p.from && p.pick === null && p.quantity !== null;
       // "2 plates" with a cart open changes what is in it.
@@ -312,6 +327,7 @@ async function find(
       .filter(
         (f) =>
           f.total <= ceiling &&
+          !unwanted(s, f.d) &&
           (!p.category || inCategory(f.d, p.category)) &&
           !(shown.has(baseName(f.o.name)) && ++repeats),
       )
@@ -680,8 +696,11 @@ async function suitable(
     only_suitable: true,
     ...(base.diet ? { diet: base.diet } : {}),
   });
-  return r.ok ? r.data.items : [];
+  return r.ok ? r.data.items.filter((d) => !unwanted(s, d)) : [];
 }
+/** Names something the user asked to leave out. */
+const unwanted = (s: Session, d: DishView) =>
+  matches(`${d.name} ${d.ingredients.join(' ')}`, s.state.limits.avoid ?? []) > 0;
 
 /** What counts toward this user's limit: the whole order, or their own dishes in someone else's group. */
 const spent = (c: CartView) =>
@@ -846,16 +865,17 @@ async function refine(s: Session, p: Parsed): Promise<string> {
     return `${unreportedText(silent)} That includes the ${c.data.items.map((i) => i.name).join(', ')} in your cart, so I won't order it.`;
   const taste =
     p.limits.minSpice !== undefined || p.limits.maxSpice !== undefined || p.relative !== null;
+  const mine = c.data.items.filter((i) => i.yours);
+  if (!mine.length) return preview(s, 'Noted for the dishes you add.');
   const line = resolveLine(s, c.data, []);
-  if (c.data.validation.ok && !taste) return preview(s, 'That already fits.');
-  const broken = c.data.items.filter((i) =>
-    c.data.validation.issues.some((x) => x.dish_id === i.dish_id),
+  const broken = mine.filter(
+    (i) =>
+      c.data.validation.issues.some((x) => x.dish_id === i.dish_id) || matches(i.name, p.avoid) > 0,
   );
+  if (c.data.validation.ok && !taste && !broken.length) return preview(s, 'That already fits.');
   const target =
     broken[0] ??
-    (typeof line === 'string'
-      ? [...c.data.items].sort((a, b) => b.item_total - a.item_total)[0]!
-      : line);
+    (typeof line === 'string' ? [...mine].sort((a, b) => b.item_total - a.item_total)[0]! : line);
   return replaceLine(s, c.data, target, p, `To fit that, I replaced ${target.name} with`);
 }
 

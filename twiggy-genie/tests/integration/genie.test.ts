@@ -184,6 +184,52 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
     expect(c.total).toBeLessThanOrEqual(200);
     expect(c.items[0].dish_id).not.toBe('d-paneer');
   });
+  it('changes the quantity after "ok 2" or "2 kar do" instead of placing the order', async () => {
+    for (const text of ['2 kar do', 'make it 2']) {
+      const u = await start({ diet: 'veg', budget: 1000 });
+      await u.say('order chole masala');
+      const r = await u.say(text);
+      expect((await u.cart()).items).toMatchObject([{ dish_id: 'd-chole', quantity: 2 }]);
+      expect(r.reply).toMatch(/Shall I place this order/);
+    }
+    for (const text of ['ok 2', 'yes, 450']) {
+      const u = await start({ diet: 'veg', budget: 1000 });
+      await u.say('order chole masala');
+      await u.say(text);
+      expect(await u.orders()).toEqual([]);
+    }
+  });
+  it('never drops an exclusion it cannot check in silence', async () => {
+    const u = await start({ diet: 'nonveg', budget: 1000 });
+    const r = await u.say('order something without onion');
+    expect(r.reply).toMatch(/skip dishes that name onion.*don't always list ingredients/s);
+    const cart = await u.cart();
+    for (const i of cart.items) expect(['d-chole', 'd-chicken']).not.toContain(i.dish_id);
+    // It still holds later in the conversation.
+    const more = await u.say('what else do you have?');
+    for (const o of more.meta.options ?? [])
+      expect(['d-chole', 'd-chicken']).not.toContain(o.dish_id);
+  });
+  it('replaces a dish in the cart that the user then says they do not want', async () => {
+    const u = await start({ diet: 'veg', budget: 1000 });
+    await u.say('order chole masala');
+    await u.say('no chole please');
+    expect((await u.cart()).items.map((i: Loose) => i.dish_id)).not.toContain('d-chole');
+  });
+  it('takes "without milk" as a dairy exclusion in Hindi too', async () => {
+    const u = await start({ diet: 'veg', budget: 1000 });
+    const r = await u.say('ek lassi chahiye, bina doodh ke');
+    expect(r.reply).toMatch(/dairy/);
+    expect((await u.cart()).items).toEqual([]);
+    expect((await u.cart()).limits.allergens).toContain('dairy');
+  });
+  it('does not add a second portion when the dish already added is chosen again', async () => {
+    const u = await start({ diet: 'veg', budget: 1000 });
+    await u.say('order chole masala');
+    const again = await u.say('the first one');
+    expect(again.reply).toMatch(/already in your cart/);
+    expect((await u.cart()).items).toMatchObject([{ quantity: 1 }]);
+  });
   it('asks one question when an instruction is ambiguous', async () => {
     const u = await start({ diet: 'veg' });
     await u.say('order chole masala');

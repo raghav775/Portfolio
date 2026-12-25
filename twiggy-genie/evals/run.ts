@@ -7,6 +7,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
+import { dirname, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { loadConfig } from '../src/config.js';
 import { createPool, migrate } from '../src/db.js';
@@ -177,10 +178,11 @@ const summary = summarise(results, {
   at: new Date().toISOString(),
 });
 if (!only) {
-  mkdirSync('evals/results', { recursive: true });
-  const out = arg('out') ?? 'latest';
-  writeFileSync(`evals/results/${out}.json`, `${JSON.stringify({ summary, results }, null, 2)}\n`);
-  writeFileSync(`evals/results/${out}.md`, toMarkdown(summary, results));
+  // A bare name lands in evals/results; a path is used as given.
+  const out = resolve('evals/results', arg('out') ?? 'latest');
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(`${out}.json`, `${JSON.stringify({ summary, results }, null, 2)}\n`);
+  writeFileSync(`${out}.md`, toMarkdown(summary, results));
 }
 if (only || process.argv.includes('--verbose'))
   for (const r of results) {

@@ -11,7 +11,8 @@ describe('explicit confirmation', () => {
     'ok go ahead',
     'haan ji, order kar do',
     'Confirmed.',
-    'Yes, ₹2,725 is fine',
+    'haan bhai kar do',
+    'haan ji mangwa lo',
     'I confirm',
     'sure, do it',
   ])('accepts "%s"', (t) => expect(isConfirmation(t)).toBe(true));
@@ -35,8 +36,22 @@ describe('explicit confirmation', () => {
     'yes and swap the paneer',
     'yes, not that one',
   ])('refuses "%s"', (t) => expect(isConfirmation(t)).toBe(false));
+  it('accepts a number only when it is the total on the bill', () => {
+    expect(isConfirmation('Yes, ₹2,725 is fine', 2725)).toBe(true);
+    for (const t of ['Yes, ₹2,725 is fine', 'yes, 450', 'ok 2', 'yes 2', 'ok 3 please', '2 kar do'])
+      for (const total of [null, 316]) expect(isConfirmation(t, total)).toBe(false);
+  });
   it('recognises a plain no', () => {
-    for (const t of ['no', 'Nope.', 'not now', 'nahi', 'never mind', 'no thanks'])
+    for (const t of [
+      'no',
+      'Nope.',
+      'not now',
+      'nahi',
+      'never mind',
+      'no thanks',
+      'nahi rehne do',
+      'abhi nahi yaar',
+    ])
       expect(isDecline(t)).toBe(true);
     for (const t of ['no peanuts', 'yes', 'no onions please']) expect(isDecline(t)).toBe(false);
   });
@@ -104,6 +119,19 @@ describe('request parsing', () => {
       'gluten-free pizza within half an hour',
       { terms: ['pizza'], limits: { allergens: ['gluten'], maxEta: 30 } },
     ],
+    ['bina doodh ke kuch chahiye', { limits: { allergens: ['dairy'] } }],
+    ['mujhe moongfali se allergy hai', { limits: { allergens: ['peanut'] } }],
+    ['no spice please', { limits: { maxSpice: 1 } }],
+    ['no onion garlic', { avoid: ['onion', 'garlic'] }],
+    ['do not add mushrooms', { action: 'refine', avoid: ['mushrooms'], terms: [] }],
+    ['pasta without mushrooms or eggs', { avoid: ['mushrooms'], limits: { allergens: ['egg'] } }],
+    ['no problem, order pizza', { avoid: [], terms: ['pizza'] }],
+    ['do paneer roll chahiye', { quantity: 2, terms: ['paneer', 'roll'] }],
+    ['do you have paneer roll', { quantity: null, terms: ['paneer', 'roll'] }],
+    ['isko teen kar do', { action: 'set_quantity', quantity: 3 }],
+    ['2 kar do', { action: 'set_quantity', quantity: 2 }],
+    ['cart khali karo', { action: 'clear' }],
+    ['thoda sasta dikhao', { relative: 'cheaper', terms: [] }],
     ['300 ke andar kuch meetha', { category: 'dessert', limits: { maxPrice: 300 } }],
     ['recommend a restaurant rated 4.5+', { action: 'recommend', limits: { minRating: 4.5 } }],
     ['jain food please, not too spicy', { limits: { diet: 'jain', maxSpice: 1 } }],

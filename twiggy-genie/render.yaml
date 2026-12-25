@@ -1,0 +1,39 @@
+# Render blueprint: one web service plus PostgreSQL. In Render: New > Blueprint, pick this repository,
+# and set the blueprint path to twiggy-genie/render.yaml.
+databases:
+  - name: twiggy-db
+    plan: free
+    postgresMajorVersion: '16'
+
+services:
+  - type: web
+    name: twiggy-genie
+    runtime: node
+    plan: free
+    rootDir: twiggy-genie
+    # Build tools are dev dependencies, which NODE_ENV=production would otherwise skip.
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: node dist/main.js
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '22'
+      - key: DATABASE_URL
+        fromDatabase:
+          name: twiggy-db
+          property: connectionString
+      # Loads the official dataset on the first start.
+      - key: SEED_ON_START
+        value: 'true'
+      - key: TRUST_PROXY_HOPS
+        value: '1'
+      # Evaluators send this secret as x-eval-secret. Copy it from the service's Environment page.
+      - key: EVAL_TOKEN_ENABLED
+        value: 'true'
+      - key: EVAL_TOKEN_SECRET
+        generateValue: true
+      # Optional. Without it Genie uses its built-in rules engine.
+      - key: ANTHROPIC_API_KEY
+        sync: false

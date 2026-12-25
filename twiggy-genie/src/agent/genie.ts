@@ -230,7 +230,7 @@ export class Genie {
       s.setStage('MODIFYING_CART');
       return "No problem, I haven't placed anything. Your cart is saved. Tell me what to change.";
     }
-    if (!isConfirmation(s.userText)) return null;
+    if (!isConfirmation(s.userText, s.state.pending?.total)) return null;
     const r = await s.call('place_order');
     if (r.ok && s.placed) {
       const o = s.placed;
@@ -271,6 +271,16 @@ export class Genie {
     if (l.minSpice !== undefined || l.maxSpice !== undefined)
       [st.min_spice, st.max_spice] = [l.minSpice ?? null, l.maxSpice ?? null];
     if (l.minRating !== undefined) st.min_rating = l.minRating;
+    // Asking for something by name again takes it off the list.
+    const avoid = [...new Set([...(st.avoid ?? []), ...parsed.avoid])].filter(
+      (w) => !parsed.terms.includes(w),
+    );
+    if (avoid.length) st.avoid = avoid;
+    else delete st.avoid;
+    if (parsed.avoid.length)
+      s.notes.add(
+        `I'll skip dishes that name ${parsed.avoid.join(' or ')}, but restaurants don't always list ingredients, so please ask them if it matters.`,
+      );
     if (Object.keys(next).length) await s.call('set_order_limits', next);
     return parsed;
   }

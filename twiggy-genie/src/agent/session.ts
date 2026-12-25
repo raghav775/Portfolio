@@ -39,6 +39,8 @@ export interface GenieState {
     max_spice?: number | null;
     min_rating?: number | null;
     nonveg_only?: boolean;
+    /** Unwanted foods that only a dish's name can be checked for. */
+    avoid?: string[];
   };
   pending: {
     confirmation_id: string;
@@ -207,7 +209,7 @@ export class Session {
           'NEEDS_PREVIEW',
           'There is no preview the user has already seen. Call preview_order, show it, and wait for their reply.',
         );
-      if (!isConfirmation(this.userText))
+      if (!isConfirmation(this.userText, p.total))
         return deny(
           'NEEDS_USER_CONFIRMATION',
           "The user's latest message is not an explicit confirmation. Ask them to confirm the preview.",
