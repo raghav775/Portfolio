@@ -17,8 +17,10 @@ Diet, allergies, budget and confirmation are enforced on the server, so neither 
 You need Node 22 and PostgreSQL 16 (the versions it is tested on).
 
 ```bash
-git clone https://github.com/raghav775/Portfolio.git && cd Portfolio/twiggy-genie && npm ci
+git clone -b claude/zealous-johnson-btjkz9 https://github.com/raghav775/Portfolio.git && cd Portfolio/twiggy-genie && npm ci
 ```
+
+The app is on this branch until it is merged; after that, leave out `-b` and the branch name.
 
 Create the database (any PostgreSQL user that may create extensions will do):
 
@@ -151,7 +153,7 @@ Set `ANTHROPIC_API_KEY` and Genie uses Claude (`GENIE_MODEL`). Without a key, or
 
 One Node process and one PostgreSQL database are enough.
 
-**Render.** [render.yaml](render.yaml) describes both. Choose New > Blueprint, select this repository, set the blueprint path to `twiggy-genie/render.yaml` and apply. The first start creates the tables and loads the dataset. Its build and start commands were tested on a fresh clone, but the blueprint has not been run on Render.
+**Render.** [render.yaml](render.yaml) describes both. Choose New > Blueprint, select this repository and branch, set the blueprint path to `twiggy-genie/render.yaml` and apply. The first start creates the tables and loads the dataset. Its build and start commands were tested on a fresh clone, but the blueprint has not been run on Render.
 
 **Any other host.** Build with `npm ci --include=dev && npm run build`, start with `node dist/main.js`, and set at least:
 
