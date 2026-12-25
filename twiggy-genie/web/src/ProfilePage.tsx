@@ -29,6 +29,7 @@ export function ProfilePage({
         budget: Number(f.budget),
         allergens,
         spice_level: f.spice ? Number(f.spice) : null,
+        remember_orders: f.remember === 'on',
         cuisines: (f.cuisines ?? '')
           .split(',')
           .map((s) => s.trim())
@@ -110,6 +111,10 @@ export function ProfilePage({
           />
         </label>
         <AllergenPicker value={allergens} onChange={setAllergens} />
+        <label className="flex items-center gap-2 text-sm font-medium">
+          <input type="checkbox" name="remember" defaultChecked={profile.remember_orders} />
+          Let Genie use my past orders, for example for "my usual"
+        </label>
         {note && <Notice tone={note.tone}>{note.text}</Notice>}
         <button className="btn-main">Save profile</button>
       </form>

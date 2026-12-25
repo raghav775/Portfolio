@@ -1,5 +1,6 @@
 import { timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
+import { BlockList, isIP } from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import cookie from '@fastify/cookie';
@@ -35,6 +36,29 @@ declare module 'fastify' {
   }
 }
 
+const privateNet = new BlockList();
+for (const [net, bits] of [
+  ['127.0.0.0', 8],
+  ['10.0.0.0', 8],
+  ['172.16.0.0', 12],
+  ['192.168.0.0', 16],
+  ['100.64.0.0', 10],
+  ['169.254.0.0', 16],
+] as const)
+  privateNet.addSubnet(net, bits, 'ipv4');
+privateNet.addAddress('::1', 'ipv6');
+privateNet.addSubnet('fc00::', 7, 'ipv6');
+privateNet.addSubnet('fe80::', 10, 'ipv6');
+/**
+ * Believes a fixed number of X-Forwarded-For hops, and only when the connection itself comes
+ * from a private network, so someone reaching the app directly cannot invent an address.
+ */
+const trustedHops = (hops: number) =>
+  hops === 0
+    ? false
+    : (address: string, hop: number) =>
+        hop < hops && (hop > 0 || privateNet.check(address, isIP(address) === 6 ? 'ipv6' : 'ipv4'));
+
 export async function buildApp(
   config: Config,
   pool: pg.Pool,
@@ -46,7 +70,7 @@ export async function buildApp(
       level: config.LOG_LEVEL,
       redact: ['req.headers.authorization', 'req.headers.cookie'],
     },
-    trustProxy: config.TRUST_PROXY,
+    trustProxy: trustedHops(config.TRUST_PROXY_HOPS),
     bodyLimit: 256 * 1024,
     requestTimeout: 0,
   });
@@ -107,9 +131,26 @@ export async function buildApp(
       throw new AppError('BAD_ORIGIN', 'This request did not come from Twiggy.', 403);
     }
   }
+  /** The main limit is per token, so invented tokens are counted against the address that sends them. */
+  const invalidTokens = app.createRateLimit({
+    max: Math.max(5, Math.round(config.RATE_LIMIT_PER_MINUTE / 5)),
+    timeWindow: '1 minute',
+    keyGenerator: (req) => `invalid:${req.ip}`,
+  });
+  async function authenticate(req: FastifyRequest, token: string | undefined) {
+    try {
+      return await auth.authenticate(pool, token);
+    } catch (e) {
+      if (!(e instanceof AppError)) throw e;
+      const seen = await invalidTokens(req);
+      if (!seen.isAllowed && seen.isExceeded)
+        throw new AppError('RATE_LIMITED', 'Too many requests. Try again in a minute.', 429);
+      throw e;
+    }
+  }
   async function requireUser(req: FastifyRequest) {
     const token = tokenOf(req);
-    req.session = { ...(await auth.authenticate(pool, token)), token: token! };
+    req.session = { ...(await authenticate(req, token)), token: token! };
     checkOrigin(req);
   }
   const uid = (req: FastifyRequest) => req.session!.userId;
@@ -168,7 +209,10 @@ export async function buildApp(
       await auth.login(pool, auth.LoginInput.parse(req.body), wantsCookie(req) ? 'web' : 'api'),
     ),
   );
-  app.post('/api/eval/token', async (req, reply) => {
+  const perAddress = {
+    config: { rateLimit: { keyGenerator: (r: FastifyRequest) => r.ip } },
+  };
+  app.post('/api/eval/token', perAddress, async (req, reply) => {
     if (!config.evalTokenEnabled) throw new AppError('NOT_FOUND', 'Not found.', 404);
     if (config.EVAL_TOKEN_SECRET) {
       const given = auth.sha256(String(req.headers['x-eval-secret'] ?? ''));
@@ -184,12 +228,12 @@ export async function buildApp(
   app.post('/mcp', async (req, reply) => {
     let session;
     try {
-      session = await auth.authenticate(
-        pool,
+      session = await authenticate(
+        req,
         /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1],
       );
     } catch (e) {
-      if (!(e instanceof AppError)) throw e;
+      if (!(e instanceof AppError) || e.httpStatus !== 401) throw e;
       return reply
         .code(401)
         .header('WWW-Authenticate', 'Bearer realm="twiggy", error="invalid_token"')

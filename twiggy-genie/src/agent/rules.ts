@@ -186,8 +186,18 @@ async function find(s: Session, p: Parsed): Promise<string> {
     limit: p.category ? 50 : 10,
     ...(query ? { query } : {}),
   };
-  const r = await s.call<SearchResult>('search_restaurants', args);
+  let r = await s.call<SearchResult>('search_restaurants', args);
   if (!r.ok) return r.error.message;
+  // Nothing specific asked for: look through saved favourite cuisines before the general list.
+  if (!query && !p.sort && !p.category) {
+    for (const cuisine of s.tastes.cuisines.slice(0, 2)) {
+      const liked = await s.call<SearchResult>('search_restaurants', { ...args, cuisine });
+      if (liked.ok && liked.data.total_dishes) {
+        r = liked;
+        break;
+      }
+    }
+  }
   let found = r.data.restaurants.flatMap((x) =>
     x.matching_dishes.map((d) => ({ d, o: toOption(d, x.name) })),
   );
@@ -203,7 +213,7 @@ async function find(s: Session, p: Parsed): Promise<string> {
       ) === p.terms.length,
   );
   const exact = !p.terms.length || full.length > 0;
-  const list = (full.length ? full : found).sort(rank(p)).map((f) => f.o);
+  const list = (full.length ? full : found).sort(byTaste(s, p)).map((f) => f.o);
   st.options = list.slice(0, 5);
   st.wanted = p.quantity;
 
@@ -239,6 +249,15 @@ async function find(s: Session, p: Parsed): Promise<string> {
     ? 'These fit what you asked for:'
     : `I couldn't find an exact match for "${p.terms.join(' ')}", but these are close:`;
   return `${lead}\n${listText(st.options)}\nWhich one should I add?`;
+}
+/** With no dish named, dishes close to the usual spice level go first. */
+function byTaste(s: Session, p: Parsed) {
+  const base = rank(p);
+  const usual = s.tastes.spice_level;
+  if (p.terms.length || p.sort || p.from || usual === null) return base;
+  const score = (d: DishView) =>
+    d.spice_level !== null && Math.abs(d.spice_level - usual) <= 1 ? 1 : 0;
+  return (a: { d: DishView }, b: { d: DishView }) => score(b.d) - score(a.d) || base(a, b);
 }
 const listText = (o: Option[]) => o.map((x, i) => `${i + 1}. ${describe(x)}`).join('\n');
 function rank(p: Parsed) {

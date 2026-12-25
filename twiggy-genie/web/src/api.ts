@@ -78,6 +78,7 @@ export interface Profile {
   budget: number;
   cuisines: string[];
   spice_level: number | null;
+  remember_orders: boolean;
   address: { line: string } | null;
 }
 export interface Option {

@@ -13,6 +13,7 @@
     "start": "node dist/main.js",
     "migrate": "tsx src/cli/migrate.ts",
     "ingest": "tsx src/cli/ingest.ts",
+    "docs:mcp": "tsx src/cli/mcp-docs.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p web/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",

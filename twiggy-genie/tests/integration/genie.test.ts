@@ -139,6 +139,23 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
     expect(r.reply).toMatch(/past order/);
     expect(names(await u.cart())).toEqual(['2xd-chole']);
   });
+  it('does not touch past orders once the user turns that off', async () => {
+    const u = await start();
+    await u.say('order chole masala');
+    await u.say('yes');
+    await s.api('PATCH', '/api/profile', { token: u.token, body: { remember_orders: false } });
+    const r = await u.say('order my usual');
+    expect(r.reply).toMatch(/asked me not to use past orders/);
+    expect(r.meta.tools).toEqual([]);
+    expect((await u.cart()).items).toEqual([]);
+  });
+  it('puts saved favourites first when nothing specific was asked for', async () => {
+    const u = await start({ budget: 1000 });
+    const first = async () => (await u.say('suggest something')).meta.options[0].dish_id;
+    expect(await first()).not.toBe('d-far');
+    await s.api('PATCH', '/api/profile', { token: u.token, body: { cuisines: ['Biryani'] } });
+    expect(await first()).toBe('d-far');
+  });
   it('tracks and cancels through chat', async () => {
     const u = await start();
     await u.say('order chole masala');

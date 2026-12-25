@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { startServer, type Server } from '../helpers.js';
 
@@ -190,5 +191,48 @@ describe('POST /api/eval/token', () => {
     ]) {
       expect((await s.api('POST', '/api/eval/token', { body })).status).toBe(400);
     }
+  });
+});
+
+describe('rate limits cannot be dodged with made-up tokens', () => {
+  let r: Server;
+  beforeAll(async () => void (r = await startServer({ RATE_LIMIT_PER_MINUTE: '5' })));
+  afterAll(() => r.stop());
+  const fake = () => `twg_${randomBytes(32).toString('base64url')}`;
+  it('counts evaluation tokens per address, whatever Authorization header is sent', async () => {
+    const codes = [];
+    for (let i = 0; i < 7; i++)
+      codes.push(
+        (
+          await r.api('POST', '/api/eval/token', {
+            token: fake(),
+            body: { diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 },
+          })
+        ).status,
+      );
+    expect(codes).toEqual([200, 200, 200, 200, 200, 429, 429]);
+  });
+  it('does not let a client pick its own address behind a proxy', async () => {
+    const p = await startServer({ RATE_LIMIT_PER_MINUTE: '3', TRUST_PROXY_HOPS: '1' });
+    const from = async (xff: string) =>
+      (
+        await p.api('POST', '/api/eval/token', {
+          headers: { 'x-forwarded-for': xff },
+          body: { diet: 'veg', allergens: [], city: 'Bengaluru', budget: 500 },
+        })
+      ).status;
+    // The proxy appends the real address last; everything before it is the client's own claim.
+    const codes = [];
+    for (let i = 0; i < 4; i++) codes.push(await from(`10.0.0.${i}, 203.0.113.9`));
+    expect(codes).toEqual([200, 200, 200, 429]);
+    expect(await from('203.0.113.10')).toBe(200);
+    await p.stop();
+  });
+  it('stops an address that keeps presenting invalid tokens, on the API and on MCP', async () => {
+    const codes = new Set<number>();
+    for (let i = 0; i < 30; i++)
+      codes.add((await r.api('GET', '/api/cart', { token: fake() })).status);
+    expect([...codes]).toEqual([401, 429]);
+    expect((await r.api('POST', '/mcp', { token: fake(), body: {} })).status).toBe(429);
   });
 });

@@ -141,14 +141,19 @@ export class Genie {
         [reply, engine] = [direct, 'confirmation'];
       } else {
         const parsed = await this.recordLimits(s, o.userId);
-        if (this.provider) {
+        const {
+          user_id: _id,
+          email: _email,
+          status: _status,
+          ...profile
+        } = await getProfile(this.pool, o.userId);
+        s.tastes = profile;
+        if (parsed.action === 'usual' && !profile.remember_orders) {
+          reply =
+            "You asked me not to use past orders for suggestions, so I won't look them up. You can change that in your profile, or tell me what you would like.";
+          engine = 'preferences';
+        } else if (this.provider) {
           try {
-            const {
-              user_id: _id,
-              email: _email,
-              status: _status,
-              ...profile
-            } = await getProfile(this.pool, o.userId);
             const context = {
               profile,
               order_limits: state.limits,

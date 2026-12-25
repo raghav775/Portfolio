@@ -127,6 +127,12 @@ export class Session {
   cart: CartView | null = null;
   /** The part of the reply that repeats the preview, so the web app can show a card instead. */
   previewText: string | null = null;
+  /** Saved tastes. They order suggestions; they never filter, unlike diet and allergies. */
+  tastes: { cuisines: string[]; spice_level: number | null; remember_orders: boolean } = {
+    cuisines: [],
+    spice_level: null,
+    remember_orders: true,
+  };
   private seq = 0;
   /** Captured before anything runs, so a preview made in this turn can never be placed in it. */
   private readonly pendingAtStart: GenieState['pending'];

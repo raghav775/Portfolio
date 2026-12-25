@@ -15,7 +15,8 @@ const Env = z.object({
   DB_POOL_MAX: z.coerce.number().int().min(1).default(10),
   /** Comma-separated extra origins allowed to use cookie auth. Same-origin always works. */
   ALLOWED_ORIGINS: z.string().default(''),
-  TRUST_PROXY: flag('false'),
+  /** Reverse proxies in front of the app. Exactly this many X-Forwarded-For hops are believed. */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
   /** Off unless explicitly enabled in production; on elsewhere. */
   EVAL_TOKEN_ENABLED: z.enum(['true', 'false']).optional(),
   /** When set, POST /api/eval/token requires a matching x-eval-secret header. */

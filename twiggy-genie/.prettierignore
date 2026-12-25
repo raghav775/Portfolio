@@ -3,3 +3,4 @@ dist
 data
 package-lock.json
 evals/results
+docs/MCP_TOOLS.md
