@@ -199,6 +199,36 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
       expect(await u.orders()).toEqual([]);
     }
   });
+  it('uses a new address wherever in the message it is given', async () => {
+    const u = await start({ diet: 'veg', budget: 1000 });
+    const first = await u.say('order chole masala and deliver it to 5 Linking Road');
+    expect(first.reply).toContain('at 5 Linking Road');
+    const second = await u.say('looks right, but deliver to 14 Hauz Khas instead');
+    expect(second.reply).toContain('at 14 Hauz Khas');
+    expect(await u.orders()).toEqual([]);
+    await u.say('yes');
+    expect((await u.orders())[0].delivery_address.line).toBe('14 Hauz Khas');
+  });
+  it('keeps dairy out of a vegan order', async () => {
+    const u = await start({ diet: 'nonveg', budget: 1000 });
+    const r = await u.say('a vegan lassi');
+    expect(r.reply).toMatch(/dairy/);
+    const cart = await u.cart();
+    expect(cart.items).toEqual([]);
+    expect(cart.limits).toMatchObject({ diet: 'veg', allergens: ['dairy'] });
+  });
+  it('answers a question about the dish without changing the order', async () => {
+    const u = await start({ diet: 'veg', budget: 1000 });
+    await u.say('order chole masala');
+    const before = await u.cart();
+    const r = await u.say('ok but is it spicy?');
+    expect(r.reply).toMatch(/Chole Masala.* is vegetarian, spice level \d of 5/);
+    expect(r.reply).toMatch(/can't rule out anything else/);
+    expect((await u.say('did it go through?')).reply).toMatch(/nothing has been ordered yet/i);
+    expect((await u.cart()).items).toEqual(before.items);
+    expect(await u.orders()).toEqual([]);
+    expect((await u.say('order 25 lassi')).reply).toMatch(/up to 20/);
+  });
   it('never drops an exclusion it cannot check in silence', async () => {
     const u = await start({ diet: 'nonveg', budget: 1000 });
     const r = await u.say('order something without onion');

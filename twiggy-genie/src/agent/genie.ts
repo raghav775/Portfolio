@@ -7,7 +7,7 @@ import { mealTime } from '../domain/mealtime.js';
 import { cartOwner } from '../services/groups.js';
 import { getProfile } from '../services/auth.js';
 import { runLlm } from './llm.js';
-import { extractLimits, isConfirmation, isDecline, parse, type Parsed } from './nlu.js';
+import { isConfirmation, isDecline, parse, type Parsed } from './nlu.js';
 import { AnthropicProvider } from './providers/anthropic.js';
 import type { LlmProvider, Usage } from './providers/types.js';
 import { cartText, runRules } from './rules.js';
@@ -247,7 +247,7 @@ export class Genie {
   /** Limits the user states are recorded with the server before any engine acts on the message. */
   private async recordLimits(s: Session, userId: string): Promise<Parsed> {
     const parsed = parse(s.userText);
-    const { limits: l } = extractLimits(s.userText);
+    const l = parsed.limits;
     const st = s.state.limits;
     const { rows } = await this.pool.query(
       'SELECT EXISTS (SELECT 1 FROM cart_items i JOIN carts c ON c.id=i.cart_id WHERE c.user_id=$2 AND i.added_by=$1) AS has',

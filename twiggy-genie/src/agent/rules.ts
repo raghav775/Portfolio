@@ -2,7 +2,7 @@ import type { CartView } from '../services/cart.js';
 import type { OrderView } from '../services/orders.js';
 import { allergenLabel, clean, unreported } from '../domain/allergens.js';
 import { mealTime } from '../domain/mealtime.js';
-import { HIGH_VALUE_PAISE, rupees, SERVICE_FEE_PAISE } from '../domain/pricing.js';
+import { HIGH_VALUE_PAISE, MAX_QUANTITY, rupees, SERVICE_FEE_PAISE } from '../domain/pricing.js';
 import { isConfirmation, isDecline, mentionsCancel, type Parsed, norm, words } from './nlu.js';
 import {
   type DishView,
@@ -106,7 +106,18 @@ async function answer(s: Session, p: Parsed): Promise<string> {
     return 'There is nothing waiting for a yes. What would you like to eat?';
   }
 
+  if (p.action !== 'address' && (p.quantity ?? 0) > MAX_QUANTITY)
+    return `I can order up to ${MAX_QUANTITY} of one dish at a time. How many would you like?`;
+  // An address given along with something else is set first, so that no bill shows the old one.
+  if (p.address && p.action !== 'address') {
+    const r = await s.call<CartView>('set_delivery_address', { line: p.address });
+    if (!r.ok) return r.error.message;
+    s.notes.add(`I'll deliver to ${r.data.delivery_address.line}.`);
+  }
+
   switch (p.action) {
+    case 'about':
+      return about(s, p);
     case 'greet':
     case 'help':
       return 'Hi, I\'m Genie. Tell me what you feel like eating, with any budget, time limit or allergies, for example "something spicy under ₹300 in 30 minutes, no peanuts". I will show you the full order before anything is placed.';
@@ -917,6 +928,27 @@ async function usual(s: Session, p: Parsed): Promise<string> {
   );
 }
 
+/** Answers a question about a dish from what the restaurant has recorded, and says what is not known. */
+async function about(s: Session, p: Parsed): Promise<string> {
+  const c = await s.call<CartView>('view_cart');
+  if (!c.ok) return c.error.message;
+  const facts = (diet: string, spice: number | null) =>
+    `${({ veg: 'vegetarian', egg: 'made with egg', nonveg: 'non-vegetarian' } as Record<string, string>)[diet] ?? `of unknown diet type`}${spice === null ? '' : `, spice level ${spice} of 5`}`;
+  if (s.state.stage === 'RECOMMENDING' && s.state.options.length) {
+    const named = s.state.options.filter((o) => matches(o.name, p.terms) === p.terms.length);
+    offer(s);
+    return `${(named.length ? named : s.state.options).map((o) => `**${o.name}** is ${facts(o.diet, o.spice_level)}.`).join(' ')} Which one should I add?`;
+  }
+  if (!c.data.items.length) return 'Which dish do you mean?';
+  const line = resolveLine(s, c.data, p.terms);
+  if (typeof line === 'string') return line;
+  const listed = line.allergens.map(allergenLabel).join(', ');
+  return preview(
+    s,
+    `**${line.name}** is ${facts(line.diet, line.spice_level)}${line.jain_friendly ? ', Jain-friendly' : ''}. ${listed ? `Listed allergens: ${listed}.` : 'No allergens are listed.'} Restaurants don't always list ingredients, so I can't rule out anything else.`,
+  );
+}
+
 async function latestOrder(s: Session): Promise<OrderView | string> {
   const r = await s.call<{ orders: OrderView[] }>('list_orders', { limit: 5 });
   if (!r.ok) return r.error.message;
@@ -927,6 +959,13 @@ async function latestOrder(s: Session): Promise<OrderView | string> {
   );
 }
 async function track(s: Session): Promise<string> {
+  if (
+    !s.state.last_order_id &&
+    /\b(go through|placed|confirmed|ordered|work)\b/.test(norm(s.userText))
+  ) {
+    const c = await s.call<CartView>('view_cart');
+    if (c.ok && c.data.items.length) return preview(s, 'No, nothing has been ordered yet.');
+  }
   const o = await latestOrder(s);
   if (typeof o === 'string') return o;
   const r = await s.call<OrderView>('track_order', { order_id: o.order_id });

@@ -27,6 +27,7 @@ export type Action =
   | 'refine'
   | 'address'
   | 'view_cart'
+  | 'about'
   | 'clear'
   | 'preview'
   | 'track'
@@ -209,6 +210,13 @@ export function extractLimits(text: string): { limits: Limits; rest: string; avo
 
   // Allergies and exclusions. Only the stated foods count, never the whole sentence.
   const allergens = new Set<string>();
+  // Vegetarian dishes may contain dairy, so vegan is stricter than the diet alone.
+  if (/\bvegan\b/.test(s.t)) allergens.add('dairy');
+  take(
+    s,
+    /\b(?:(?:i'?m|i am|we are|we're) )?(?:a )?(?:strictly )?vegan\b(?: (?:food|dish(?:es)?|options?))?/g,
+    () => (l.diet = 'veg'),
+  );
   // A later item only belongs to the list when nothing but a separator follows it, so that
   // "allergic to peanuts, paneer curry please" does not turn paneer into an allergy.
   const item = '[a-z]+(?: (?:nuts?|milk|oil|seeds?|products?))?';
@@ -292,7 +300,7 @@ export function extractLimits(text: string): { limits: Limits; rest: string; avo
 const FILLER = new Set(
   `a about actually add aa abhi all also am an and any anything are around as at available back be best bhai bhi bring but buy by can change chahiye could craving
    cart dinner lunch breakfast snack snacks tonight today now asap quick quickly fast fastest cheap cheapest cheaper dede deliver delivered delivery dish dishes do du don't dont eat
-   em everything isko inko feed feel feeling few find fine food for friends from get genie give go good great guys have hai hain haan hello help hey hi highly highest hot how hungry i i'd i'll i'm if
+   em everything isko inko feed whats wheres hows whens starving famished did does doing done go going gone through look looks looking right wrong sound sounds seem seems yep yup nope nah friend friends friend's guest guests brother sister son daughter girlfriend boyfriend colleague boss ignore rule rules asking ask without think thinking thought prefer rather bit bored sad happy tired sick feeling celebrate celebrating party special occasion since because so his her him he she they'll we'll it'll could've should shall might must am were been being has had having did didn't doesn't isn't aren't wasn't can't cannot won't wouldn't couldn't cos coz btw lol omg hmm umm uh oh wow dude man bro mate sir madam while when who why which whose come came went gonna wanna gotta starve till until before after actually basically literally maybe perhaps probably definitely totally quite pretty enough both either neither none every each few several many lot lots bunch round kind sort type types stuff feel feeling few find fine food for friends from get genie give go good great guys have hai hain haan hello help hey hi highly highest hot how hungry i i'd i'll i'm if
    in instead is it item items its jaldi jo just ka kar karo ke keep khana ki kind ko kuch know kya less let like list little looking love lunch mangao mangwa maybe me meal meals mein
    mere mujhe more most much my need nice no not now of off ok okay on one only option options or order our out party people person place plate plates please pls portion portions preferably
    put quantity rated rating really recommend remove replace replacing restaurant restaurants same say se search see servings serving show so some somebody someone something somewhere spicy suggest suggestions
@@ -334,6 +342,10 @@ const PICK = new RegExp(
 );
 const PICK_VALUES = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 1, 2, 3, 4, 5, -1];
 
+/** A question about a dish rather than a request for one. */
+const ABOUT =
+  /\b(?:is|are) (?:it|this|that|these|the [a-z ]{2,40}?) (?:very |too |really |actually )?(?:spicy|hot|mild|veg(?:etarian)?|vegan|jain|non[- ]?veg|safe|(?:gluten|dairy|nut|egg)[- ]free)\b|\bhow (?:spicy|hot) (?:is|are)\b|\bdoes (?:it|this|that|the [a-z ]{2,40}?) (?:have|contain|include)\b|\bwhat(?:'?s| is) in (?:it|this|that)\b/;
+
 export function words(t: string): string[] {
   return [
     ...new Set(
@@ -373,10 +385,22 @@ export function parse(text: string): Parsed {
     t = t.replace(pick[0], ' ; ');
   }
 
-  const addr =
+  let addr =
     /\b(?:deliver(?:y)?|send|ship|bring)(?: it| this| the order| my order)? (?:to|at) (?:my )?(.{3,200})$/i.exec(
       text.trim(),
     ) ?? /\baddress\b(?: (?:for this order))?\s*(?:to|is|:|as|=)\s*(.{3,200})$/i.exec(text.trim());
+  // "Deliver to me", or an address followed by another request, is not all address.
+  if (addr) {
+    const line = addr[1]!
+      .split(
+        /(?:,|;|\.|\band\b)\s*(?:then )?(?=(?:make|add|order|remove|swap|also|keep|please|get|cancel)\b)/i,
+      )[0]!
+      .replace(/[\s,.!]*\b(?:instead|please|pls|thanks|thank you|now|asap)[\s,.!]*$/i, '')
+      .trim();
+    addr = /^(?:me|us|here|home|(?:the )?office|work|(?:the )?same|(?:my )?place)\b/i.test(line)
+      ? null
+      : ([addr[0], line] as unknown as RegExpExecArray);
+  }
   const wantsAddress =
     /\b(change|update|set|new|different|another|switch)\b.{0,25}\baddress\b|\baddress\b.{0,12}\b(change|badal)/.test(
       full,
@@ -404,7 +428,10 @@ export function parse(text: string): Parsed {
   const hindi =
     new RegExp(
       `^(?:(?:isko|ise|inko|usko|bhai|yaar|ok|haan)[ ,]+)*(\\d{1,2}|do|${NUM_WORD}) (?:plates? )?(?:kar|kr) ?(?:do|dijiye|dena)[.! ]*$`,
-    ).exec(full) ?? null;
+    ).exec(full) ??
+    new RegExp(
+      `^(?:(?:actually|no|sorry|ok|oh|wait|hmm)[ ,]+)*(?:just|only|make that) (\\d{1,2}|${NUM_WORD})(?: of (?:it|them|those|that))?(?: please)?[.! ]*$`,
+    ).exec(full);
   const two =
     /^(?:(?:bhai|yaar|mujhe|please|haan|hum(?:ein|e)?)[ ,]+)*do (?!you|not|it|i|we|they|this|that|the)(?=[a-z]+.*\b(?:karo|kar ?do|kar ?dena|chahiye|mangwa\w*|mangao|bhejo|bhej do|dena|de do|laga ?do)\b)/.test(
       full,
@@ -454,6 +481,18 @@ export function parse(text: string): Parsed {
     return p;
   }
 
+  if (ABOUT.test(full)) {
+    set('about');
+    // "Is it spicy?" is a question, not a wish for something spicy.
+    p.limits = {};
+    p.avoid = [];
+    p.quantity = null;
+    p.terms = words(
+      full.replace(/\b(?:spicy|hot|mild|veg\w*|jain|safe|contain|free|nuts?|dairy)\b/g, ' '),
+    );
+    return p;
+  }
+
   if (addr && (wantsAddress || /\b(deliver|send|ship|bring)\b/.test(full))) {
     set('address');
     p.address = addr[1]!.replace(/[.!\s]+$/, '').replace(/^(?:the )?(?:address )/i, '');
@@ -467,7 +506,11 @@ export function parse(text: string): Parsed {
     )
   )
     set('cancel_order');
-  else if (/\b(track|status|where(?:'s| is) my (?:order|food)|kahan (?:hai|pahunch))\b/.test(full))
+  else if (
+    /\b(track|status|where(?:'?s| is) my (?:order|food)|kahan (?:hai|pahunch))\b|\bdid (?:it|that|my order|the order) (?:go through|work|get placed)\b|\bis (?:it|my order|the order) (?:placed|confirmed|ordered)\b/.test(
+      full,
+    )
+  )
     set('track');
   else if (
     /\b(?:my|the) usual\b|\b(?:same|repeat) (?:as |my )?(?:last|previous)\b|\breorder\b|\border (?:it |that )?again\b|\bwahi wala\b/.test(
