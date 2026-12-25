@@ -249,4 +249,21 @@ export function allergensInText(text: string): string[] {
   return [...found].sort();
 }
 
+/**
+ * Allergens the catalogue can speak about: the seven the dataset declares, plus fish, which its dish
+ * names always give away. For anything else (mustard, sesame, kiwi...) silence proves nothing.
+ */
+const REPORTED = new Set([
+  'peanut',
+  'tree_nut',
+  'dairy',
+  'gluten',
+  'soy',
+  'egg',
+  'shellfish',
+  'fish',
+]);
+export const unreported = (allergens: readonly string[]) =>
+  allergens.filter((a) => !REPORTED.has(a));
+
 export const allergenLabel = (canon: string) => canon.replace(/_/g, ' ');

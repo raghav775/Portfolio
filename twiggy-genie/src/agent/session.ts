@@ -4,7 +4,7 @@ import type { Diet } from '../domain/diet.js';
 import type { CartView } from '../services/cart.js';
 import type { OrderView } from '../services/orders.js';
 import type { search } from '../services/catalog.js';
-import { isConfirmation, mentionsCancel } from './nlu.js';
+import { isConfirmation, mentionsCancel, type Parsed } from './nlu.js';
 
 export type Stage =
   | 'IDLE'
@@ -45,23 +45,31 @@ export interface GenieState {
     expires_at: string;
     total: number;
     high_value: boolean;
+    /** The preview said it was over the usual budget, so a yes to it covers that too. */
+    over_budget: boolean;
   } | null;
+  /** The last thing looked for, so "raise it to 400" continues the same request. */
+  search: Pick<Parsed, 'terms' | 'category' | 'from' | 'quantity' | 'light'> | null;
   options: Option[];
   /** Quantity asked for before a dish was chosen. */
   wanted: number | null;
   focus: string | null;
   last_order_id: string | null;
   asked: 'address' | 'cancel' | null;
+  /** A dish from another restaurant that was proposed in place of the current cart. */
+  switch_to: { option: Option; quantity: number } | null;
 }
 export const newState = (): GenieState => ({
   stage: 'IDLE',
   limits: {},
   pending: null,
+  search: null,
   options: [],
   wanted: null,
   focus: null,
   last_order_id: null,
   asked: null,
+  switch_to: null,
 });
 
 export type GenieEvent =
@@ -128,11 +136,14 @@ export class Session {
   /** The part of the reply that repeats the preview, so the web app can show a card instead. */
   previewText: string | null = null;
   /** Saved tastes. They order suggestions; they never filter, unlike diet and allergies. */
-  tastes: { cuisines: string[]; spice_level: number | null; remember_orders: boolean } = {
-    cuisines: [],
-    spice_level: null,
-    remember_orders: true,
-  };
+  /** Things the reply must mention, such as a spelling that was corrected. */
+  readonly notes = new Set<string>();
+  tastes: {
+    cuisines: string[];
+    spice_level: number | null;
+    remember_orders: boolean;
+    budget: number;
+  } = { cuisines: [], spice_level: null, remember_orders: true, budget: 500 };
   private seq = 0;
   /** Captured before anything runs, so a preview made in this turn can never be placed in it. */
   private readonly pendingAtStart: GenieState['pending'];
@@ -208,6 +219,7 @@ export class Session {
       return {
         args: {
           confirmation_id: p.confirmation_id,
+          ...(p.over_budget ? { confirm_over_budget: true } : {}),
           ...(p.high_value ? { confirm_high_value: true } : {}),
         },
       };
@@ -318,6 +330,7 @@ export class Session {
         confirmation_id: string;
         expires_at: string;
         preview: CartView;
+        requires_budget_confirmation: boolean;
         requires_high_value_confirmation: boolean;
       };
       this.state.pending = {
@@ -325,6 +338,7 @@ export class Session {
         expires_at: p.expires_at,
         total: p.preview.total,
         high_value: p.requires_high_value_confirmation,
+        over_budget: p.requires_budget_confirmation,
       };
       this.preview = { preview: p.preview, expires_at: p.expires_at };
       this.cart = p.preview;
@@ -336,6 +350,7 @@ export class Session {
       Object.assign(this.state, {
         pending: null,
         limits: {},
+        search: null,
         options: [],
         focus: null,
         wanted: null,

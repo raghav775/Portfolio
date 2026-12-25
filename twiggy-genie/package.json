@@ -21,7 +21,8 @@
     "test": "vitest run",
     "test:unit": "vitest run tests/unit",
     "test:integration": "vitest run tests/integration",
-    "test:e2e": "playwright test --trace off",
+    "build:web": "vite build --config web/vite.config.ts --logLevel warn",
+    "test:e2e": "npm run build:web && playwright test --trace off",
     "eval": "tsx evals/run.ts"
   },
   "dependencies": {

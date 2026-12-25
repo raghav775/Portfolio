@@ -9,6 +9,7 @@ export const DIETS = [
   ['eggetarian', 'Eggetarian'],
   ['nonveg', 'Non-vegetarian'],
 ] as const;
+/** The allergens restaurants report. Others can be typed in, with the warning below. */
 export const ALLERGENS = [
   'peanut',
   'tree_nut',
@@ -18,8 +19,6 @@ export const ALLERGENS = [
   'soy',
   'fish',
   'shellfish',
-  'sesame',
-  'mustard',
 ];
 
 export function Auth({ onDone }: { onDone: () => void }) {
@@ -230,6 +229,12 @@ export function AllergenPicker({
           Add
         </button>
       </div>
+      {value.some((a) => !ALLERGENS.includes(a)) && (
+        <p className="text-chili mt-2 text-sm">
+          Restaurants don&apos;t report {value.filter((a) => !ALLERGENS.includes(a)).join(', ')}, so
+          Genie can&apos;t confirm any dish is free of it and will decline to order.
+        </p>
+      )}
     </fieldset>
   );
 }

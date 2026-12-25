@@ -142,8 +142,10 @@ function CartBody({
             Fits your {cart.limits.diet} diet
             {cart.limits.allergens.length
               ? `, avoids ${cart.limits.allergens.map(pretty).join(', ')}`
-              : ''}{' '}
-            and your {rs(cart.limits.budget)} limit.
+              : ''}
+            {cart.over_budget_by
+              ? `. ${rs(cart.over_budget_by)} over your usual ${rs(cart.limits.budget)} budget.`
+              : ` and your ${rs(cart.limits.max_total ?? cart.limits.budget)} ${cart.limits.max_total ? 'limit' : 'budget'}.`}
           </Notice>
         ) : (
           <Notice>{cart.validation.issues.map((i) => i.message).join(' ')}</Notice>

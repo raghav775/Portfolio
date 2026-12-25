@@ -63,8 +63,28 @@ test('cart changes in chat appear in the cart, and limits hold', async ({ page, 
   await cart.getByRole('button', { name: 'One more Chole Masala' }).click();
   await expect(cart.getByLabel('Quantity')).toHaveText('3');
   await cart.getByRole('button', { name: 'One more Chole Masala' }).click();
-  await expect(cart.getByRole('alert')).toContainText('over your ₹600 budget');
-  await expect(cart.getByLabel('Quantity')).toHaveText('3');
+  // The usual budget may be passed, but only openly.
+  await expect(cart.getByLabel('Quantity')).toHaveText('4');
+  await expect(cart).toContainText('₹65 over your usual ₹600 budget');
+});
+
+test('a limit stated in chat cannot be passed in the cart, and going over budget needs a yes to that', async ({
+  page,
+  isMobile,
+}) => {
+  await signUp(page, { budget: '300' });
+  await say(page, 'order chole masala under 350');
+  await say(page, 'make it two');
+  const preview = page.getByRole('region', { name: 'Order preview' }).last();
+  await expect(preview).toContainText('₹45 over your usual ₹300 budget');
+  if (isMobile) await page.getByRole('button', { name: /^Cart/ }).click();
+  const cart = page.getByLabel('Your cart').filter({ visible: true });
+  await cart.getByRole('button', { name: 'One more Chole Masala' }).click();
+  await expect(cart.getByRole('alert')).toContainText('over the ₹350 limit');
+  await expect(cart.getByLabel('Quantity')).toHaveText('2');
+  if (isMobile) await cart.getByRole('button', { name: 'Close' }).click();
+  await preview.getByRole('button', { name: /Place order for/ }).click();
+  await expect(page.getByText('has your order')).toBeVisible();
 });
 
 test('browse explains unsuitable dishes and hides injected copy', async ({ page }) => {
@@ -92,7 +112,7 @@ test('login, session persistence, profile change and logout', async ({ page }) =
   await page.getByLabel('Password').fill('a-long-password');
   await page.getByRole('button', { name: 'Log in' }).click();
   await say(page, 'order chole masala');
-  await expect(page.getByText(/couldn't find/)).toBeVisible();
+  await expect(page.getByText(/don't fit your jain diet/)).toBeVisible();
 });
 
 test('no console errors and no sideways scrolling', async ({ page }) => {

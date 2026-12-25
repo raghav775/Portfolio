@@ -21,7 +21,14 @@ export interface Cart {
   total: number;
   eta_minutes: number | null;
   delivery_address: { label: string; line: string; city: string };
-  limits: { diet: string; allergens: string[]; budget: number; max_eta_minutes: number | null };
+  limits: {
+    diet: string;
+    allergens: string[];
+    budget: number;
+    max_total: number | null;
+    max_eta_minutes: number | null;
+  };
+  over_budget_by: number;
   validation: { ok: boolean; issues: Issue[] };
   requires_high_value_confirmation: boolean;
 }

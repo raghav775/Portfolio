@@ -136,18 +136,18 @@ export class Genie {
     let usage: Usage | null = null;
     let reply: string;
     try {
+      const {
+        user_id: _id,
+        email: _email,
+        status: _status,
+        ...profile
+      } = await getProfile(this.pool, o.userId);
+      s.tastes = profile;
       const direct = await this.answerPending(s);
       if (direct !== null) {
         [reply, engine] = [direct, 'confirmation'];
       } else {
         const parsed = await this.recordLimits(s, o.userId);
-        const {
-          user_id: _id,
-          email: _email,
-          status: _status,
-          ...profile
-        } = await getProfile(this.pool, o.userId);
-        s.tastes = profile;
         if (parsed.action === 'usual' && !profile.remember_orders) {
           reply =
             "You asked me not to use past orders for suggestions, so I won't look them up. You can change that in your profile, or tell me what you would like.";
@@ -184,7 +184,7 @@ export class Genie {
       // has moved on, the preview has to be shown again before anything can be placed.
       if (!s.preview && state.pending && state.stage !== 'AWAITING_HIGH_VALUE_CONFIRMATION') {
         state.pending = null;
-        s.setStage('MODIFYING_CART');
+        if (state.stage === 'AWAITING_CONFIRMATION') s.setStage('MODIFYING_CART');
       }
       reply = truthful(reply, s);
       if (reply !== streamed.trim())
@@ -235,7 +235,7 @@ export class Genie {
     }
     if (r.ok) return null;
     if (r.error.code === 'NEEDS_HIGH_VALUE_CONFIRMATION') {
-      return `This order comes to **₹${p.total.toLocaleString('en-IN')}**, which is above ₹2,000, so I need you to confirm once more. Reply "yes, place the order" to go ahead at that amount.`;
+      return `This order comes to **₹${p.total.toLocaleString('en-IN')}**, which is above ₹2,000${p.over_budget ? ` and over your usual ₹${s.tastes.budget.toLocaleString('en-IN')} budget` : ''}, so I need you to confirm once more. Reply "yes, place the order" to go ahead at that amount.`;
     }
     const again = await s.call<{ preview: never }>('preview_order');
     return `I didn't place the order. ${r.error.message.replace(/ Call preview_order.*$/, '')}${again.ok ? `\n\nHere is the updated order:\n${cartText(again.data.preview)}\n\nShall I place it?` : ` ${again.error.message}`}`;

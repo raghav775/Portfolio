@@ -4,6 +4,7 @@ export default defineConfig({
   testMatch: '*.spec.ts',
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
+  workers: process.env.CI ? 2 : 3,
   reporter: 'list',
   use: { baseURL: 'http://127.0.0.1:4180', trace: 'retain-on-failure' },
   webServer: {

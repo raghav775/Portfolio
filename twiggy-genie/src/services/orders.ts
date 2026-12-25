@@ -11,7 +11,7 @@ import {
 import { inr, isHighValue, rupees } from '../domain/pricing.js';
 import { AppError, notFound } from '../errors.js';
 import { sha256 } from './auth.js';
-import { evaluateCart, presentCart, type CartState } from './cart.js';
+import { evaluateCart, overBudget, presentCart, type CartState } from './cart.js';
 
 /** Everything the customer agreed to. Any difference at placement time voids the confirmation. */
 function fingerprint(s: CartState): string {
@@ -71,12 +71,17 @@ export async function previewOrder(pool: pg.Pool, userId: string, ttlSeconds: nu
         allergens: s.policy.allergens.length
           ? `No item lists or is made with: ${s.policy.allergens.join(', ')}.`
           : 'You have no allergens on file.',
-        budget: `${inr(s.totals.total)} is within your ${inr(s.policy.budgetPaise)} limit.`,
+        budget: overBudget(s)
+          ? `${inr(s.totals.total)} is ${inr(overBudget(s))} over your usual ${inr(s.policy.budgetPaise)} budget.`
+          : `${inr(s.totals.total)} is within your ${inr(s.policy.budgetPaise)} budget.`,
       },
+      requires_budget_confirmation: overBudget(s) > 0,
       requires_high_value_confirmation: isHighValue(s.totals.total),
       next_step: isHighValue(s.totals.total)
-        ? `Show this preview to the user. Because the total is above ₹2,000, ask them to confirm the amount of ${inr(s.totals.total)} explicitly, then call place_order with confirm_high_value=true.`
-        : 'Show this preview to the user and call place_order only after they explicitly confirm.',
+        ? `Show this preview to the user. Because the total is above ₹2,000, ask them to confirm the amount of ${inr(s.totals.total)} explicitly${overBudget(s) ? ` and mention it is over their usual ${inr(s.policy.budgetPaise)} budget` : ''}, then call place_order with confirm_high_value=true.`
+        : overBudget(s)
+          ? `Show this preview to the user and tell them it is ${inr(overBudget(s))} over their usual budget. Only if they agree to go over it, call place_order with confirm_over_budget=true.`
+          : 'Show this preview to the user and call place_order only after they explicitly confirm.',
     };
   });
 }
@@ -84,7 +89,11 @@ export async function previewOrder(pool: pg.Pool, userId: string, ttlSeconds: nu
 export async function placeOrder(
   pool: pg.Pool,
   userId: string,
-  i: { confirmation_id: string; confirm_high_value?: boolean | undefined },
+  i: {
+    confirmation_id: string;
+    confirm_high_value?: boolean | undefined;
+    confirm_over_budget?: boolean | undefined;
+  },
   speed: number,
 ) {
   const idHash = sha256(i.confirmation_id);
@@ -134,6 +143,16 @@ export async function placeOrder(
       );
     }
 
+    // Agreeing to a high-value amount already covers going over a smaller budget.
+    if (overBudget(s) && i.confirm_over_budget !== true && i.confirm_high_value !== true) {
+      throw new AppError(
+        'BUDGET_CONFIRMATION_REQUIRED',
+        `This order totals ${inr(s.totals.total)}, which is ${inr(overBudget(s))} over the user's usual ${inr(s.policy.budgetPaise)} budget. Ask the user whether to go over it, then call place_order again with confirm_over_budget=true.`,
+        409,
+        { total: rupees(s.totals.total), budget: rupees(s.policy.budgetPaise) },
+      );
+    }
+
     const now = new Date();
     const orderId = `TWG-${randomBytes(8).toString('hex').toUpperCase()}`;
     const validation = {
@@ -142,6 +161,7 @@ export async function placeOrder(
       diet: s.policy.diet,
       allergens: s.policy.allergens,
       budget: rupees(s.policy.budgetPaise),
+      over_budget_confirmed: overBudget(s) > 0,
       high_value_confirmed: isHighValue(s.totals.total),
     };
     await c.query(

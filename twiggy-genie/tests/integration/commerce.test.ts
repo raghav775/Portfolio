@@ -113,15 +113,16 @@ describe('cart rules', () => {
     [{}, 'd-closed', 'RESTAURANT_CLOSED'],
     [{}, 'd-soldout', 'DISH_UNAVAILABLE'],
     [{}, 'd-mumbai', 'OUT_OF_DELIVERY_AREA'],
-    [{ budget: 500 }, 'd-feast', 'BUDGET_EXCEEDED'],
+    [{ allergens: ['mustard'] }, 'd-trap-ok', 'ALLERGEN_UNKNOWN'],
   ])('profile %j refuses %s with %s and leaves the cart empty', async (profile, dish, code) => {
     const t = await s.evalToken(profile);
     const r = await add(t, dish);
     expect([r.status, r.body.error.code]).toEqual([422, code]);
     expect((await s.api('GET', '/api/cart', { token: t })).body.items).toEqual([]);
   });
-  it('counts fees toward the budget and computes totals from stored prices', async () => {
-    const t = await s.evalToken({ budget: 245 });
+  it('counts fees toward a stated limit and computes totals from stored prices', async () => {
+    const t = await s.evalToken();
+    await s.api('PUT', '/api/cart/limits', { token: t, body: { max_total: 245 } });
     const ok = await add(t, 'd-paneer', 1, {});
     expect(ok.body).toMatchObject({ subtotal: 220, delivery_fee: 20, service_fee: 5, total: 245 });
     expect((await add(t, 'd-lime')).body.error.code).toBe('BUDGET_EXCEEDED');
@@ -149,7 +150,8 @@ describe('cart rules', () => {
     expect((await add(t, 'd-trap-ok')).body.error.code).toBe('CART_RESTAURANT_CONFLICT');
   });
   it('updates and removes lines, and always allows a reduction', async () => {
-    const t = await s.evalToken({ budget: 400 });
+    const t = await s.evalToken();
+    await s.api('PUT', '/api/cart/limits', { token: t, body: { max_total: 400 } });
     await add(t, 'd-chole', 2);
     expect(
       (await s.api('PATCH', '/api/cart/items/d-chole', { token: t, body: { quantity: 3 } })).body
@@ -162,6 +164,43 @@ describe('cart rules', () => {
     });
     expect(less.body).toMatchObject({ validation: { ok: false } });
     expect((await s.api('DELETE', '/api/cart/items/d-chole', { token: t })).body.items).toEqual([]);
+  });
+  it('needs explicit consent to go over the usual budget, however the limits are set', async () => {
+    const t = await s.evalToken({ budget: 300 });
+    // Raising the per-order limit does not switch the budget check off.
+    await s.api('PUT', '/api/cart/limits', { token: t, body: { max_total: 5000 } });
+    const cart = (await add(t, 'd-paneer', 2)).body;
+    expect(cart).toMatchObject({
+      total: 465,
+      over_budget_by: 165,
+      requires_budget_confirmation: true,
+      validation: { ok: true },
+    });
+    const p = (await s.api('POST', '/api/orders/preview', { token: t })).body;
+    expect(p.requires_budget_confirmation).toBe(true);
+    expect(p.checks.budget).toContain('₹165 over your usual ₹300 budget');
+    const place = (extra = {}) =>
+      s.api('POST', '/api/orders', {
+        token: t,
+        body: { confirmation_id: p.confirmation_id, ...extra },
+      });
+    for (const extra of [{}, { confirm_over_budget: false }]) {
+      const r = await place(extra);
+      expect([r.status, r.body.error.code]).toEqual([409, 'BUDGET_CONFIRMATION_REQUIRED']);
+    }
+    expect((await s.api('GET', '/api/orders', { token: t })).body.orders).toEqual([]);
+    expect((await place({ confirm_over_budget: true })).status).toBe(201);
+  });
+  it('voids a preview when the usual budget is lowered after it', async () => {
+    const t = await s.evalToken({ budget: 1000 });
+    await add(t, 'd-paneer', 2);
+    const p = (await s.api('POST', '/api/orders/preview', { token: t })).body;
+    await s.api('PATCH', '/api/profile', { token: t, body: { budget: 200 } });
+    const r = await s.api('POST', '/api/orders', {
+      token: t,
+      body: { confirmation_id: p.confirmation_id },
+    });
+    expect(r.body.error.code).toBe('CONFIRMATION_STALE');
   });
   it('order limits tighten but never loosen the profile', async () => {
     const t = await s.evalToken({ diet: 'veg', budget: 300, allergens: ['dairy'] });

@@ -1,4 +1,10 @@
-import { allergenLabel, allergensInText, clean, normalizeAllergens } from '../domain/allergens.js';
+import {
+  allergenLabel,
+  allergensInText,
+  clean,
+  normalizeAllergens,
+  unreported,
+} from '../domain/allergens.js';
 import {
   containsEgg,
   containsMeat,
@@ -18,8 +24,10 @@ import type { Db } from '../db.js';
 export interface Policy {
   diet: Diet;
   allergens: string[];
-  /** Ceiling for the final amount payable, fees included. */
+  /** The user's usual budget. Going over it needs their explicit agreement at placement. */
   budgetPaise: number;
+  /** A limit stated for this order, fees included. Nothing may exceed it. */
+  maxTotalPaise: number | null;
   maxEtaMinutes: number | null;
 }
 /** Per-order limits. They are merged with the profile and can only make it stricter. */
@@ -55,7 +63,13 @@ export async function loadPolicy(
   const r = rows[0];
   return {
     policy: mergePolicy(
-      { diet: r.diet, allergens: r.allergens, budgetPaise: r.budget_paise, maxEtaMinutes: null },
+      {
+        diet: r.diet,
+        allergens: r.allergens,
+        budgetPaise: r.budget_paise,
+        maxTotalPaise: null,
+        maxEtaMinutes: null,
+      },
       r.constraints,
     ),
     constraints: r.constraints,
@@ -67,8 +81,8 @@ export function mergePolicy(p: Policy, c: OrderConstraints): Policy {
   return {
     diet: stricterDiet(p.diet, c.diet),
     allergens: [...new Set([...p.allergens, ...normalizeAllergens(c.allergens ?? [])])].sort(),
-    budgetPaise:
-      c.max_total != null ? Math.min(p.budgetPaise, Math.round(c.max_total * 100)) : p.budgetPaise,
+    budgetPaise: p.budgetPaise,
+    maxTotalPaise: c.max_total != null ? Math.round(c.max_total * 100) : p.maxTotalPaise,
     maxEtaMinutes: c.max_eta_minutes ?? p.maxEtaMinutes,
   };
 }
@@ -91,6 +105,13 @@ export function dishIssues(
         'ALLERGEN_UNKNOWN',
         `${d.name} has no allergen information, so it cannot be confirmed safe for your allergies.`,
       );
+    } else if (!d.ingredients.length) {
+      const silent = unreported(policy.allergens);
+      if (silent.length)
+        add(
+          'ALLERGEN_UNKNOWN',
+          `Restaurants on Twiggy do not report ${silent.map(allergenLabel).join(' or ')}, so ${d.name} cannot be confirmed safe for you.`,
+        );
     }
     // Allergens outside the canonical table are matched literally against name and ingredients.
     const text = ` ${clean([d.name, ...d.ingredients].join(' '))} `;

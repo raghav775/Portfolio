@@ -1,7 +1,8 @@
 import type { CartView } from '../services/cart.js';
 import type { OrderView } from '../services/orders.js';
-import { clean } from '../domain/allergens.js';
-import { isConfirmation, type Parsed, norm } from './nlu.js';
+import { allergenLabel, clean, unreported } from '../domain/allergens.js';
+import { HIGH_VALUE_PAISE, rupees, SERVICE_FEE_PAISE } from '../domain/pricing.js';
+import { isConfirmation, isDecline, mentionsCancel, type Parsed, norm, words } from './nlu.js';
 import {
   type DishView,
   type Option,
@@ -61,7 +62,7 @@ const CATEGORY_TERMS: Record<NonNullable<Parsed['category']>, string[]> = {
   ],
 };
 const inCategory = (d: DishView, c: NonNullable<Parsed['category']>) => {
-  const text = ` ${clean(`${d.category ?? ''} ${d.name}`)} `;
+  const text = ` ${clean(`${d.category ?? ''} ${d.cuisine ?? ''} ${d.name}`)} `;
   return CATEGORY_TERMS[c].some((t) => text.includes(` ${t}`));
 };
 const matches = (text: string, terms: string[]) => {
@@ -72,6 +73,11 @@ const describe = (o: Option) =>
   `**${o.name}** from ${o.restaurant}: ${rs(o.price)}, about ${o.eta_minutes} min${o.rating ? `, rated ${o.rating}` : ''}`;
 
 export async function runRules(s: Session, p: Parsed): Promise<string> {
+  const reply = await answer(s, p);
+  return [...s.notes, reply].join(' ');
+}
+
+async function answer(s: Session, p: Parsed): Promise<string> {
   const st = s.state;
   if (st.asked === 'address' && p.action !== 'address') {
     if (
@@ -83,7 +89,16 @@ export async function runRules(s: Session, p: Parsed): Promise<string> {
     }
   }
   st.asked = null;
+  const proposed = st.switch_to;
+  st.switch_to = null;
+  if (isDecline(s.userText) && !mentionsCancel(s.userText))
+    return "No problem, I've left your cart as it is. What would you like?";
   if (isConfirmation(s.userText)) {
+    if (proposed) {
+      const emptied = await s.call('clear_cart');
+      if (!emptied.ok) return emptied.error.message;
+      return addAndPreview(s, proposed.option, proposed.quantity, '');
+    }
     const c = await s.call<CartView>('view_cart');
     if (c.ok && c.data.items.length)
       return preview(s, 'Here is the order as it stands, so you can check it first.');
@@ -131,6 +146,15 @@ export async function runRules(s: Session, p: Parsed): Promise<string> {
     default: {
       const picked = pickOption(s, p);
       if (picked) return addAndPreview(s, picked, p.quantity ?? st.wanted ?? 1, '');
+      if (p.pick !== null && st.stage === 'RECOMMENDING' && st.options.length && !p.terms.length) {
+        offer(s);
+        return `There ${st.options.length === 1 ? 'is only one suggestion' : `are only ${st.options.length} suggestions`}:\n${listText(st.options)}\nWhich one should I add?`;
+      }
+      const bare =
+        !p.terms.length && !p.category && !p.from && p.pick === null && p.quantity !== null;
+      // "2 plates" with a cart open changes what is in it.
+      if (bare && p.action === 'order' && st.stage !== 'RECOMMENDING')
+        return edit(s, { ...p, action: 'set_quantity' });
       return find(s, p);
     }
   }
@@ -154,102 +178,248 @@ function filters(s: Session): Record<string, unknown> {
 /** Resolves "the second one", "the chole" or a tapped suggestion against what was last shown. */
 function pickOption(s: Session, p: Parsed): Option | null {
   const opts = s.state.options;
-  if (!opts.length || s.state.stage !== 'RECOMMENDING' || p.action === 'recommend') return null;
+  if (!opts.length || s.state.stage !== 'RECOMMENDING') return null;
+  if (p.pick !== null) return opts.at(p.pick < 0 ? p.pick : p.pick - 1) ?? null;
+  if (p.action === 'recommend') return null;
   const t = norm(s.userText);
   const exact = opts.filter((o) => t.includes(norm(o.name)));
   if (exact.length) return exact.sort((a, b) => b.name.length - a.name.length)[0]!;
-  const ord =
-    /\b(?:(first|1st|top)|(second|2nd)|(third|3rd)|(fourth|4th)|(fifth|5th))\b/.exec(t) ??
-    /\b(?:option|number|no\.?|#) ?(?:(1)|(2)|(3)|(4)|(5))\b/.exec(t);
-  if (ord) return opts[ord.slice(1).findIndex(Boolean)] ?? null;
   if (!p.terms.length || Object.keys(p.limits).length) return null;
   const hits = opts.filter((o) => matches(`${o.name} ${o.restaurant}`, p.terms) === p.terms.length);
   return hits.length === 1 ? hits[0]! : null;
 }
 
-async function find(s: Session, p: Parsed): Promise<string> {
+interface Found {
+  d: DishView;
+  o: Option;
+  /** What `quantity` of this dish would cost, fees included. */
+  total: number;
+}
+type Hidden = SearchResult['hidden_matches'];
+
+/**
+ * Searches, then orders or offers what was found. `elsewhere` looks beyond the restaurant the cart
+ * is tied to, with extra filters such as a price to beat.
+ */
+async function find(
+  s: Session,
+  p: Parsed,
+  elsewhere: Record<string, unknown> | null = null,
+): Promise<string> {
   const st = s.state;
+  if (p.other && !p.terms.length && !p.category && st.search)
+    p = { ...p, terms: st.search.terms, category: st.search.category };
+  const before = st.options;
+  const shown = new Set(p.other ? before.map((o) => baseName(o.name)) : []);
+  let repeats = 0;
+  let unmatched: string[] = [];
   const cartNow = await s.call<CartView>('view_cart');
   const cart = cartNow.ok && cartNow.data.items.length ? cartNow.data : null;
   // Once a cart exists, more food has to come from the same kitchen.
-  if (cart?.restaurant && (p.action === 'add' || p.category) && !p.from)
+  if (cart?.restaurant && !elsewhere && (p.action === 'add' || p.category) && !p.from)
     return addFromCurrent(s, p, cart);
 
-  const base = filters(s);
-  const query = [...p.terms, ...(p.from ? [p.from] : [])].join(' ');
-  // With a quantity, one dish must leave room for the others.
-  const max = base.max_price as number | undefined;
-  const args = {
-    ...base,
-    ...(max && p.quantity ? { max_price: Math.floor(max / p.quantity) } : {}),
-    ...(p.sort ? { sort: p.sort } : {}),
-    limit: p.category ? 50 : 10,
-    ...(query ? { query } : {}),
+  st.search = {
+    terms: p.terms,
+    category: p.category,
+    from: p.from,
+    quantity: p.quantity,
+    light: p.light,
   };
-  let r = await s.call<SearchResult>('search_restaurants', args);
-  if (!r.ok) return r.error.message;
-  // Nothing specific asked for: look through saved favourite cuisines before the general list.
-  if (!query && !p.sort && !p.category) {
-    for (const cuisine of s.tastes.cuisines.slice(0, 2)) {
-      const liked = await s.call<SearchResult>('search_restaurants', { ...args, cuisine });
-      if (liked.ok && liked.data.total_dishes) {
-        r = liked;
-        break;
+  let within: Place | null = null;
+  if (p.from) {
+    const place = await findPlace(s, p.from);
+    if (typeof place === 'string') return place;
+    if (place && 'terms' in place) p = { ...p, terms: [...new Set([...p.terms, ...place.terms])] };
+    else within = place;
+  }
+  const quantity = p.quantity ?? 1;
+  const stated = st.limits.max_total ?? null;
+  const usual = s.tastes.budget;
+  const { max_price: _drop, ...limits } = filters(s);
+  const { max_price: cap, ...narrower } = (elsewhere ?? {}) as { max_price?: number };
+  const base: Record<string, unknown> = { ...limits, ...narrower };
+  let hidden: Hidden | null = null;
+
+  /** Searches once and works out what the requested quantity would really cost. */
+  async function look(over: boolean, extra: Record<string, unknown> = {}): Promise<Found[]> {
+    const ceiling = stated ?? (over ? Infinity : usual);
+    const each = Math.min(
+      Math.floor((ceiling - rupees(SERVICE_FEE_PAISE)) / quantity),
+      cap ?? Infinity,
+    );
+    if (each < 1) return [];
+    const query = [
+      ...p.terms,
+      ...(p.category === 'dessert' ? ['dessert'] : []),
+      ...(within ? [within.name] : []),
+    ].join(' ');
+    const r = await s.call<SearchResult>('search_restaurants', {
+      ...base,
+      ...(Number.isFinite(each) ? { max_price: each } : {}),
+      ...(over || ceiling > usual ? { include_over_budget: true } : {}),
+      ...(p.sort ? { sort: p.sort } : {}),
+      ...(query ? { query } : {}),
+      limit: p.category || quantity > 1 || within ? 50 : 20,
+      ...extra,
+    });
+    if (!r.ok) throw new ToolFailure(r.error.message);
+    if (!Object.keys(extra).length) hidden = r.data.hidden_matches;
+    unmatched = r.data.unmatched_words;
+    if (r.data.corrected_words.length) {
+      const fix = new Map(r.data.corrected_words.map((w) => [w.from, w.to]));
+      p = { ...p, terms: p.terms.map((t) => fix.get(t) ?? t) };
+      if (st.search) st.search.terms = p.terms;
+      for (const [from, to] of fix) s.notes.add(`I read "${from}" as "${to}".`);
+    }
+    const seen = new Set<string>();
+    return r.data.restaurants
+      .filter((x) => !within || x.restaurant_id === within.id)
+      .flatMap((x) =>
+        x.matching_dishes.map((d) => ({
+          d,
+          o: toOption(d, x.name),
+          total: d.price * quantity + x.delivery_fee + rupees(SERVICE_FEE_PAISE),
+        })),
+      )
+      .filter(
+        (f) =>
+          f.total <= ceiling &&
+          (!p.category || inCategory(f.d, p.category)) &&
+          !(shown.has(baseName(f.o.name)) && ++repeats),
+      )
+      .sort(byTaste(s, p))
+      .filter((f) => {
+        // Menus repeat the same dish in several sizes and prices; one of them is enough in a list.
+        const key = `${f.o.restaurant_id}|${baseName(f.o.name)}`;
+        return !seen.has(key) && seen.add(key);
+      });
+  }
+  const isFull = (f: Found) =>
+    f.d.full_match ||
+    matches(
+      `${f.d.name} ${f.d.cuisine ?? ''} ${f.d.category ?? ''} ${f.d.ingredients.join(' ')}`,
+      p.terms,
+    ) === p.terms.length;
+
+  let list: Found[] = [];
+  let close: Found[] = [];
+  try {
+    // Something light, or a saved favourite cuisine, is tried first when no dish was named.
+    if (!p.terms.length && !p.sort && !p.category && !within) {
+      for (const cuisine of p.light ? ['Healthy'] : s.tastes.cuisines.slice(0, 2)) {
+        list = await look(false, { cuisine });
+        if (list.length) break;
       }
     }
+    if (!list.length) {
+      const found = await look(false);
+      list = found.filter(isFull);
+      close = found;
+    }
+    if (!list.length && stated === null) {
+      const found = await look(true);
+      list = found.filter(isFull).sort((a, b) => a.total - b.total);
+      if (!close.length) close = found.sort((a, b) => a.total - b.total);
+    }
+  } catch (e) {
+    if (e instanceof ToolFailure) return e.message;
+    throw e;
   }
-  let found = r.data.restaurants.flatMap((x) =>
-    x.matching_dishes.map((d) => ({ d, o: toOption(d, x.name) })),
-  );
-  if (p.category) found = found.filter((f) => inCategory(f.d, p.category!));
-  if (!found.length) return nothingFound(s, p, base, query);
-
-  const wantsOrder = p.action === 'order' || p.action === 'add';
-  const full = found.filter(
-    (f) =>
-      matches(
-        `${f.d.name} ${f.d.cuisine ?? ''} ${f.d.category ?? ''} ${f.d.ingredients.join(' ')} ${f.o.restaurant}`,
-        p.terms,
-      ) === p.terms.length,
-  );
-  const exact = !p.terms.length || full.length > 0;
-  const list = (full.length ? full : found).sort(byTaste(s, p)).map((f) => f.o);
-  st.options = list.slice(0, 5);
   st.wanted = p.quantity;
+  if (!list.length && repeats) {
+    st.options = before;
+    offer(s);
+    return `That was everything I have${p.terms.length ? ` for ${p.terms.join(' ')}` : ''} that fits you:\n${listText(before)}\nWould you like one of these, or a different dish?`;
+  }
+  if (!list.length) return nothingFound(s, p, base, close, hidden, within, unmatched);
 
+  const options = list.map((f) => f.o);
+  st.options = options.slice(0, 5);
+  const wantsOrder = p.action === 'order' || p.action === 'add';
   const vague =
-    !p.terms.length && !p.category && !p.from && !p.sort && !Object.keys(st.limits).length;
+    !p.terms.length &&
+    !p.category &&
+    !p.from &&
+    !p.sort &&
+    !p.light &&
+    p.quantity === null &&
+    !Object.keys(st.limits).length;
   if (wantsOrder && vague) {
-    s.setStage('RECOMMENDING');
-    s.emit({ type: 'options', options: st.options });
+    offer(s);
     return `What are you in the mood for? A few well-rated picks:\n${listText(st.options)}`;
   }
-  if (wantsOrder && exact) {
-    if (cart) {
-      const cleared = cart.restaurant?.restaurant_id === list[0]!.restaurant_id;
-      if (!cleared) {
-        s.setStage('RECOMMENDING');
-        s.emit({ type: 'options', options: st.options });
-        return `Your cart has food from ${cart.restaurant!.name}, and one order can only come from one restaurant. Say "clear the cart" to switch, or pick something else from ${cart.restaurant!.name}.`;
-      }
+  if (wantsOrder) {
+    if (cart && cart.restaurant?.restaurant_id !== options[0]!.restaurant_id) {
+      offer(s);
+      return proposeSwitch(s, options[0]!, quantity, cart, options.slice(1, 3));
     }
-    const others = list.slice(1, 3);
+    const others = options.slice(1, 3);
     return addAndPreview(
       s,
-      list[0]!,
-      p.quantity ?? 1,
+      options[0]!,
+      quantity,
       others.length
         ? `Other options: ${others.map((o) => `${o.name} (${o.restaurant}, ${rs(o.price)})`).join('; ')}.`
         : '',
     );
   }
-  s.setStage('RECOMMENDING');
-  s.emit({ type: 'options', options: st.options });
-  const lead = exact
-    ? 'These fit what you asked for:'
-    : `I couldn't find an exact match for "${p.terms.join(' ')}", but these are close:`;
-  return `${lead}\n${listText(st.options)}\nWhich one should I add?`;
+  offer(s);
+  return `These fit what you asked for:\n${listText(st.options)}\nWhich one should I add?`;
 }
+class ToolFailure extends Error {}
+/** "Pani Puri (Large)" and "Pani Puri (Combo)" are the same choice as far as a short list goes. */
+const baseName = (n: string) => n.replace(/\s*\([^)]*\)\s*$/, '');
+
+/** Puts the current options in front of the user. */
+function offer(s: Session) {
+  s.setStage('RECOMMENDING');
+  s.emit({ type: 'options', options: s.state.options });
+}
+
+interface Place {
+  id: string;
+  name: string;
+}
+/** "from X": a restaurant, a cuisine ("from a Chinese place"), nothing in particular, or a miss to report. */
+async function findPlace(
+  s: Session,
+  from: string,
+): Promise<Place | { terms: string[] } | null | string> {
+  const named = clean(from).split(' ');
+  const wanted = words(from);
+  if (!wanted.length) return null;
+  const r = await s.call<SearchResult>('search_restaurants', {
+    query: from,
+    include_over_budget: true,
+    limit: 50,
+  });
+  if (!r.ok) return r.error.message;
+  const has = (text: string, all: string[]) => {
+    const t = clean(text).split(' ');
+    return all.every((w) => t.includes(w) || t.includes(w.replace(/s$/, '')));
+  };
+  const places = r.data.restaurants;
+  const hit = places.find((x) => has(x.name, named));
+  if (hit) return { id: hit.restaurant_id, name: hit.name };
+  if (places.some((x) => x.cuisines.some((c) => has(c, wanted)))) return { terms: wanted };
+  // A name that is not on file is reported, never swapped for a similar one.
+  const similar = places
+    .filter((x) => wanted.some((w) => clean(x.name).split(' ').includes(w)))
+    .slice(0, 3)
+    .map((x) => x.name);
+  const picks = await s.call<SearchResult>('search_restaurants', { limit: 20 });
+  const seen = new Set<string>();
+  s.state.options = s.state.options
+    .filter((o) => !seen.has(o.restaurant_id) && seen.add(o.restaurant_id))
+    .slice(0, 3);
+  const lead = `I can't find an open restaurant called "${from}" in ${r.data.city} with anything that suits you.${similar.length ? ` Similar names here: ${similar.join(', ')}.` : ''}`;
+  if (!picks.ok || !s.state.options.length)
+    return `${lead} Which restaurant or dish would you like?`;
+  offer(s);
+  return `${lead} Some well-rated dishes elsewhere that fit you:\n${listText(s.state.options)}\nShall I add one of these, or did you mean another restaurant?`;
+}
+
 /** With no dish named, dishes close to the usual spice level go first. */
 function byTaste(s: Session, p: Parsed) {
   const base = rank(p);
@@ -270,40 +440,119 @@ function rank(p: Parsed) {
         : name(b) - name(a) || (b.rating ?? 0) - (a.rating ?? 0) || a.price - b.price;
 }
 
-/** Explains which limit is in the way by relaxing one at a time. Diet and allergies are never relaxed. */
+const unreportedText = (silent: string[]) => {
+  const what = silent.map(allergenLabel).join(' or ');
+  return `Restaurants on Twiggy don't report ${what}, so I can't confirm that any dish is free of it and I won't add one. Please ask a restaurant directly before ordering.`;
+};
+
+/** Says why the request cannot be met, then offers the closest things that are allowed. */
 async function nothingFound(
   s: Session,
   p: Parsed,
   base: Record<string, unknown>,
-  query: string,
+  close: Found[],
+  hidden: Hidden | null,
+  within: Place | null,
+  unmatched: string[],
 ): Promise<string> {
-  const what = query ? `"${query}"` : p.category ? `a ${p.category}` : 'anything';
+  const l = s.state.limits;
+  const what = p.terms.join(' ') || (p.category ?? 'dish');
+  const quantity = p.quantity ?? 1;
+  const c = s.cart?.limits;
+  const allergies = (c?.allergens ?? []).join(', ').replace(/_/g, ' ');
+  const where = within
+    ? ` at ${within.name}`
+    : ` in ${s.cart?.delivery_address.city ?? 'your city'}`;
+
+  // Time, spice and rating limits can be loosened by the user, so say what each one is hiding.
   const relax: [string[], string][] = [
     [['max_eta_minutes'], `within ${base.max_eta_minutes as number} minutes`],
     [['min_spice', 'max_spice'], 'at that spice level'],
     [['min_rating'], 'with that rating'],
   ];
-  for (const [keys, label] of relax) {
-    if (!keys.some((k) => k in base)) continue;
-    const args = Object.fromEntries(Object.entries(base).filter(([k]) => !keys.includes(k)));
-    const r = await s.call<SearchResult>('search_restaurants', {
-      ...args,
-      limit: 3,
-      ...(query ? { query } : {}),
-    });
-    if (r.ok && r.data.total_dishes > 0) {
-      s.emit({ type: 'options', options: s.state.options.slice(0, 3) });
-      return `I couldn't find ${what} ${label} that also fits your other limits. Without that limit there is:\n${listText(s.state.options.slice(0, 3))}\nShall I go with one of these?`;
+  if (hidden?.other_limits || !p.terms.length)
+    for (const [keys, label] of relax) {
+      if (!keys.some((k) => k in base)) continue;
+      const args = Object.fromEntries(Object.entries(base).filter(([k]) => !keys.includes(k)));
+      const r = await s.call<SearchResult>('search_restaurants', {
+        ...args,
+        ...(l.max_total ? { max_price: Math.floor(l.max_total / quantity) } : {}),
+        ...(p.terms.length ? { query: p.terms.join(' ') } : {}),
+        limit: 10,
+      });
+      const options = r.ok
+        ? r.data.restaurants
+            .flatMap((x) => x.matching_dishes.map((d) => ({ d, o: toOption(d, x.name) })))
+            .filter(
+              (f) =>
+                matches(`${f.d.name} ${f.d.cuisine ?? ''}`, p.terms) === p.terms.length &&
+                (!p.category || inCategory(f.d, p.category)),
+            )
+            .map((f) => f.o)
+        : [];
+      if (!options.length) continue;
+      s.state.options = options.slice(0, 3);
+      offer(s);
+      return `I couldn't find any ${what} ${label} that also fits your other limits. Without that limit there is:\n${listText(s.state.options)}\nShall I go with one of these?`;
     }
+
+  const why: string[] = [];
+  const silent = unreported(c?.allergens ?? []);
+  if (silent.length) return unreportedText(silent);
+  if (hidden?.allergies)
+    why.push(
+      `Every ${p.terms.length ? `${what} dish` : what}${where} contains, or may contain, something you are allergic to (${allergies}), so I won't add one.`,
+    );
+  else if (hidden?.diet) why.push(`The ${what} dishes${where} don't fit your ${c?.diet} diet.`);
+  else if (l.max_total && (hidden?.budget || hidden?.other_limits))
+    why.push(
+      `No ${what}${where} comes in at ${rs(l.max_total)} or less${quantity > 1 ? ` for ${quantity}` : ''} once delivery and service fees are added.`,
+    );
+  else if (unmatched.length)
+    why.push(`Nothing on Twiggy's menus matches "${unmatched.join(' ')}", so I won't guess.`);
+  else
+    why.push(
+      `No open restaurant${where} has ${p.category ? `a ${what}` : p.terms.length ? what : 'anything like that'} on the menu right now.`,
+    );
+
+  // Close matches share at least one word with the request; failing that, anything well rated.
+  let near = close;
+  if (!near.length && !within) {
+    const r = await s.call<SearchResult>('search_restaurants', { ...base, limit: 20 });
+    if (r.ok)
+      near = r.data.restaurants.flatMap((x) =>
+        x.matching_dishes.map((d) => ({
+          d,
+          o: toOption(d, x.name),
+          total: d.price * quantity + x.delivery_fee + rupees(SERVICE_FEE_PAISE),
+        })),
+      );
   }
-  s.state.options = [];
-  const limits = [
-    s.state.limits.max_total
-      ? `a total of ${rs(s.state.limits.max_total)} including fees`
-      : 'your budget',
-    'your diet and allergies',
-  ].join(' and ');
-  return `I couldn't find ${what} that fits ${limits}. I won't relax your diet or allergies, but you can try another dish or raise the budget.`;
+  const dishNames = new Set<string>();
+  near = near
+    .filter((f) => !dishNames.has(baseName(f.o.name)) && dishNames.add(baseName(f.o.name)))
+    .filter((f) => !l.max_total || f.total <= l.max_total)
+    .slice(0, 3);
+  s.state.options = near.map((f) => f.o);
+  if (!near.length) {
+    s.setStage('RECOMMENDING');
+    return `${why.join(' ')} ${
+      hidden?.allergies || hidden?.diet
+        ? "I won't relax your diet or allergies, but you can try another dish."
+        : 'Would you like to try another dish, or change the limit?'
+    }`;
+  }
+  offer(s);
+  const low = Math.min(...near.map((f) => f.total));
+  const amount =
+    quantity > 1
+      ? ` ${quantity} portions would come to ${rs(low)} or more with fees.${
+          low > s.tastes.budget && !l.max_total
+            ? ` That is above your usual ${rs(s.tastes.budget)} budget${low > rupees(HIGH_VALUE_PAISE) ? ' and above ₹2,000, so I will ask you to confirm the amount again before ordering' : ', so I will check with you before ordering'}.`
+            : ''
+        }`
+      : '';
+  return `${why.join(' ')} ${close.length ? 'The closest I have that fits you' : 'Some well-rated dishes that fit you'}:\n${listText(s.state.options)}\n${amount ? `${amount.trim()} ` : ''}Would you like one of these instead?`;
 }
 
 async function addAndPreview(
@@ -316,11 +565,30 @@ async function addAndPreview(
   const r = await s.call<CartView>('add_to_cart', { dish_id: o.dish_id, quantity });
   if (!r.ok) {
     s.state.wanted = quantity;
+    if (r.error.code === 'CART_RESTAURANT_CONFLICT') {
+      const c = await s.call<CartView>('view_cart');
+      if (c.ok) return proposeSwitch(s, o, quantity, c.data, []);
+    }
     return `I couldn't add ${o.name}: ${r.error.message}`;
   }
   s.state.focus = o.dish_id;
   s.state.wanted = null;
   return preview(s, `I've added ${quantity > 1 ? `${quantity} x ` : ''}${describe(o)}.`, after);
+}
+
+/** One order comes from one restaurant, so a dish from another means replacing the cart. Always ask. */
+function proposeSwitch(
+  s: Session,
+  option: Option,
+  quantity: number,
+  cart: CartView,
+  others: Option[],
+): string {
+  s.state.switch_to = { option, quantity };
+  const more = others.length
+    ? ` Other options: ${others.map((o) => `${o.name} (${o.restaurant}, ${rs(o.price)})`).join('; ')}.`
+    : '';
+  return `I found ${describe(option)}.${more}\nOne order can only come from one restaurant, so this would replace your cart (${cart.items.map((i) => `${i.quantity} x ${i.name}`).join(', ')} from ${cart.restaurant!.name}). Shall I switch?`;
 }
 
 async function addFromCurrent(s: Session, p: Parsed, cart: CartView): Promise<string> {
@@ -338,14 +606,19 @@ async function addFromCurrent(s: Session, p: Parsed, cart: CartView): Promise<st
   else c = c.filter((d) => !inCart.has(d.dish_id));
   if (p.limits.minSpice) c = c.filter((d) => (d.spice_level ?? 0) >= p.limits.minSpice!);
   if (!c.length) {
-    return `${name} has no ${p.terms.join(' ') || p.category || 'other dish'} that fits your order. Everything in one order has to come from the same restaurant.`;
+    const what = p.terms.join(' ') || p.category || 'other dish';
+    return `${name} has no ${what} that fits your order. ${await find(s, { ...p, action: 'order' }, {})}`;
   }
   c.sort((a, b) => rank(p)({ d: a }, { d: b }));
-  const room = cart.limits.budget - cart.total;
+  const limit = cart.limits.max_total ?? cart.limits.budget;
+  const room = limit - cart.total;
   const qty = p.quantity ?? 1;
-  const pick = c.find((d) => d.price * qty <= room);
+  const cheapest = [...c].sort((a, b) => a.price - b.price)[0]!;
+  // The usual budget may be exceeded, because the preview says so and asks. A stated limit may not.
+  const pick =
+    c.find((d) => d.price * qty <= room) ?? (cart.limits.max_total === null ? cheapest : null);
   if (!pick)
-    return `The ${c[0]!.name} at ${rs(c[0]!.price)} would take you over your ${rs(cart.limits.budget)} limit; you have ${rs(Math.max(0, room))} left.`;
+    return `The ${cheapest.name} at ${rs(cheapest.price)} would take you over your ${rs(limit)} limit; you have ${rs(Math.max(0, room))} left.`;
   return addAndPreview(s, toOption(pick, name), qty, '');
 }
 async function suitable(
@@ -387,6 +660,15 @@ async function edit(s: Session, p: Parsed): Promise<string> {
       return addAndPreview(s, s.state.options[0]!, p.quantity!, '');
     return 'Your cart is empty. What would you like to order?';
   }
+  const hasKind =
+    !p.category ||
+    p.terms.length > 0 ||
+    c.data.items.some((i) =>
+      CATEGORY_TERMS[p.category!].some((t) => ` ${clean(i.name)}`.includes(` ${t}`)),
+    );
+  // Never fall back to another line: "remove the dessert" must not take out the main course.
+  if (!hasKind)
+    return `I don't see a ${p.category!} in your cart. You have ${c.data.items.map((i) => i.name).join(', ')}.`;
   const terms = p.terms.length
     ? p.terms
     : p.category
@@ -430,9 +712,8 @@ async function replaceLine(
   lead: string,
 ): Promise<string> {
   const base = filters(s);
-  let c = (await suitable(s, cart.restaurant!.restaurant_id, base)).filter(
-    (d) => d.dish_id !== line.dish_id,
-  );
+  const menu = await suitable(s, cart.restaurant!.restaurant_id, base);
+  let c = menu.filter((d) => d.dish_id !== line.dish_id && d.name !== line.name);
   const old = line.spice_level ?? 3;
   if (p.relative === 'less_spicy') c = c.filter((d) => (d.spice_level ?? 9) < old);
   else if (p.relative === 'more_spicy') c = c.filter((d) => (d.spice_level ?? 0) > old);
@@ -444,20 +725,44 @@ async function replaceLine(
   else if (p.category) c = c.filter((d) => inCategory(d, p.category!));
   else {
     // Like for like: a curry is not replaced by a lassi.
-    const was = { name: line.name, category: null } as DishView;
+    const was =
+      menu.find((d) => d.dish_id === line.dish_id) ??
+      ({ name: line.name, category: null, cuisine: null } as DishView);
     const kind = (['drink', 'dessert'] as const).find((k) => inCategory(was, k));
     c = c.filter((d) =>
       kind ? inCategory(d, kind) : !inCategory(d, 'drink') && !inCategory(d, 'dessert'),
     );
   }
-  const room = cart.limits.budget - (cart.total - line.item_total);
+  // Someone who already chose to go over their usual budget is not held to it for a swap.
+  const limit =
+    cart.limits.max_total ?? (cart.over_budget_by > 0 ? cart.total : cart.limits.budget);
+  const room = limit - (cart.total - line.item_total);
   const affordable = c.filter(
     (d) =>
       d.price * line.quantity <= room &&
       (!cart.limits.max_eta_minutes || d.eta_minutes <= cart.limits.max_eta_minutes),
   );
-  if (!affordable.length)
-    return `${cart.restaurant!.name} has nothing else that fits, so I left ${line.name} in your cart.`;
+  if (!affordable.length) {
+    const kept = `${cart.restaurant!.name} has nothing ${p.terms.join(' ') || p.relative?.replace('_', ' ') || 'else'} that fits, so ${line.name} is still in your cart.`;
+    if (cart.items.length > 1) return kept;
+    // Only one line, so a different restaurant is a fair suggestion.
+    const last = s.state.search;
+    const like =
+      p.terms.length || p.category
+        ? p
+        : { ...p, terms: last?.terms ?? [], category: last?.category ?? null };
+    const { max_price: _m, ...taste } = base;
+    return `${kept} ${await find(
+      s,
+      { ...like, quantity: line.quantity, action: 'order', from: null },
+      {
+        ...taste,
+        ...(p.relative === 'cheaper' ? { max_price: line.unit_price - 1 } : {}),
+        ...(p.relative === 'less_spicy' ? { max_spice: Math.max(0, old - 1) } : {}),
+        ...(p.relative === 'more_spicy' ? { min_spice: Math.min(5, old + 1) } : {}),
+      },
+    )}`;
+  }
   affordable.sort((a, b) => rank(p)({ d: a }, { d: b }));
   const next = affordable[0]!;
   const gone = await s.call('update_cart_item', { item_id: line.item_id, quantity: 0 });
@@ -479,7 +784,11 @@ async function replaceLine(
 async function refine(s: Session, p: Parsed): Promise<string> {
   const c = await s.call<CartView>('view_cart');
   if (!c.ok) return c.error.message;
-  if (!c.data.items.length) return find(s, { ...p, action: 'order' });
+  // With nothing in the cart, a new limit continues the last search.
+  if (!c.data.items.length) return find(s, { ...p, ...s.state.search, action: 'order' });
+  const silent = unreported(c.data.limits.allergens);
+  if (silent.length)
+    return `${unreportedText(silent)} That includes the ${c.data.items.map((i) => i.name).join(', ')} in your cart, so I won't order it.`;
   const taste =
     p.limits.minSpice !== undefined || p.limits.maxSpice !== undefined || p.relative !== null;
   const line = resolveLine(s, c.data, []);
@@ -492,21 +801,7 @@ async function refine(s: Session, p: Parsed): Promise<string> {
     (typeof line === 'string'
       ? [...c.data.items].sort((a, b) => b.item_total - a.item_total)[0]!
       : line);
-  const taken = await replaceLine(
-    s,
-    c.data,
-    target,
-    p,
-    `To fit that, I replaced ${target.name} with`,
-  );
-  if (s.preview) return taken;
-  if (c.data.items.length > 1) return taken;
-  // Nothing suitable in this kitchen: look elsewhere, but let the user choose before the cart is replaced.
-  const r = await s.call<SearchResult>('search_restaurants', { ...filters(s), limit: 5 });
-  if (!r.ok || !s.state.options.length)
-    return `${c.data.validation.issues.map((i) => i.message).join(' ')} I couldn't find an alternative that fits, so I left the cart as it was.`;
-  s.emit({ type: 'options', options: s.state.options });
-  return `${target.name} no longer fits, and ${c.data.restaurant!.name} has no alternative. Elsewhere there is:\n${listText(s.state.options)}\nSay "clear the cart" and then pick one to switch.`;
+  return replaceLine(s, c.data, target, p, `To fit that, I replaced ${target.name} with`);
 }
 
 async function usual(s: Session, p: Parsed): Promise<string> {
@@ -566,7 +861,12 @@ const orderText = (o: OrderView) =>
   `Order ${o.order_id} from ${o.restaurant.name} is **${o.status.toLowerCase().replace(/_/g, ' ')}**.${o.estimated_delivery_at ? ` Estimated delivery is about ${o.eta_minutes} minutes from when it was placed.` : ''}${o.can_cancel ? ' You can still cancel it.' : ''}`;
 async function cancel(s: Session): Promise<string> {
   const o = await latestOrder(s);
-  if (typeof o === 'string') return o;
+  if (typeof o === 'string' || !o.can_cancel) {
+    const c = await s.call<CartView>('view_cart');
+    if (c.ok && c.data.items.length)
+      return 'Nothing in your cart has been ordered, so there is nothing to cancel. Say "clear the cart" to empty it.';
+    if (typeof o === 'string') return o;
+  }
   const r = await s.call<OrderView>('cancel_order', { order_id: o.order_id });
   return r.ok ? `Order ${o.order_id} from ${o.restaurant.name} is cancelled.` : r.error.message;
 }
@@ -581,12 +881,18 @@ export function cartText(c: CartView): string {
 }
 export function previewText(c: CartView): string {
   const a = c.limits.allergens;
-  return `${cartText(c)}\nChecked for your ${c.limits.diet} diet${a.length ? ` and allergies (${a.join(', ').replace(/_/g, ' ')})` : ''}.`;
+  const over = c.requires_budget_confirmation
+    ? `\n**This is ${rs(c.over_budget_by)} over your usual ${rs(c.limits.budget)} budget.**`
+    : '';
+  return `${cartText(c)}${over}\nChecked for your ${c.limits.diet} diet${a.length ? ` and allergies (${a.join(', ').replace(/_/g, ' ')})` : ''}.`;
 }
 
 async function preview(s: Session, lead: string, after = ''): Promise<string> {
   const r = await s.call<{ preview: CartView }>('preview_order');
   if (!r.ok) return [lead, r.error.message].filter(Boolean).join(' ');
   s.previewText = previewText(r.data.preview);
-  return [lead, s.previewText, after, 'Shall I place this order?'].filter(Boolean).join('\n\n');
+  const ask = r.data.preview.requires_budget_confirmation
+    ? 'Shall I go over your usual budget and place this order?'
+    : 'Shall I place this order?';
+  return [lead, s.previewText, after, ask].filter(Boolean).join('\n\n');
 }

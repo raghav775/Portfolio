@@ -442,6 +442,11 @@ function Preview({
             : ''}
           .
         </p>
+        {cart.over_budget_by > 0 && (
+          <p className="text-chili mt-2 font-semibold">
+            {rs(cart.over_budget_by)} over your usual {rs(cart.limits.budget)} budget
+          </p>
+        )}
       </div>
       {live && (
         <div className="bg-haze flex flex-wrap gap-2 p-3">

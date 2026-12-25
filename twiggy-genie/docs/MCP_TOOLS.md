@@ -8,7 +8,7 @@ Results arrive both as `structuredContent` and as the same JSON in a text block.
 
 ## search_restaurants
 
-Find open restaurants and dishes that can be delivered to the user. The user's diet, allergies and budget are always applied by the server, so every dish returned is one they can order. Filters narrow the results further.
+Find open restaurants and dishes that can be delivered to the user. The user's diet and allergies are always applied by the server, and so is their usual budget unless include_over_budget is set. Filters narrow the results further. hidden_matches says why matching dishes were left out.
 
 Read only. Required tool.
 
@@ -28,11 +28,12 @@ Read only. Required tool.
 | `max_spice` | integer | no | Use 1 for "mild" (from 0 to 5) |
 | `nonveg_only` | boolean | no | Only dishes with meat or fish, for a user who asked for non-veg |
 | `jain` | boolean | no | Only Jain-friendly dishes |
+| `include_over_budget` | boolean | no | Also return dishes above the user's usual budget. Use only when nothing fits it or the user asked to spend more. A stated max_total still applies |
 | `sort` | `relevance`, `price`, `rating`, `eta` | no |  |
 | `limit` | integer | no | Dishes per page, 10 by default (from 1 to 50) |
 | `offset` | integer | no | (from 0 to 100000) |
 
-Returns: `city`, `applied`, `restaurants`, `total_dishes`, `limit`, `offset`, `next_offset`.
+Returns: `city`, `applied`, `corrected_words`, `unmatched_words`, `hidden_matches`, `restaurants`, `total_dishes`, `limit`, `offset`, `next_offset`.
 
 Errors: `UNKNOWN_CITY`, `ADDRESS_REQUIRED`.
 
@@ -58,7 +59,7 @@ Errors: `NOT_FOUND`, `DISTANCE_UNKNOWN`.
 
 ## add_to_cart
 
-Add a dish. The server refuses dishes that conflict with the diet, allergies, budget or opening hours. If it refuses, explain why and offer an alternative; do not retry the same dish. A cart holds dishes from one restaurant.
+Add a dish. The server refuses dishes that conflict with the diet, allergies, the limits set for this order or opening hours. If it refuses, explain why and offer an alternative; do not retry the same dish. A cart holds dishes from one restaurant.
 
 Changes data. Required tool.
 
@@ -68,7 +69,7 @@ Changes data. Required tool.
 | `quantity` | integer | no | (from 1 to 20 default 1) |
 | `customization` | string | no | Kitchen note, e.g. "less oil" (up to 200 characters) |
 
-Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `requires_high_value_confirmation`.
+Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
 Errors: `NOT_FOUND`, `DIET_CONFLICT`, `ALLERGEN_CONFLICT`, `ALLERGEN_UNKNOWN`, `BUDGET_EXCEEDED`, `ETA_EXCEEDED`, `RESTAURANT_CLOSED`, `DISH_UNAVAILABLE`, `OUT_OF_DELIVERY_AREA`, `CART_RESTAURANT_CONFLICT`, `INVALID_QUANTITY`.
 
@@ -80,7 +81,7 @@ Read only. Required tool.
 
 No input.
 
-Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `requires_high_value_confirmation`.
+Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
 ## update_cart_item
 
@@ -93,7 +94,7 @@ Changes data. Helper tool.
 | `item_id` | string | yes | item_id (or dish_id) of a line in the cart (up to 100 characters) |
 | `quantity` | integer | yes | New quantity; 0 removes the line (from 0 to 20) |
 
-Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `requires_high_value_confirmation`.
+Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
 Errors: `NOT_FOUND`, `BUDGET_EXCEEDED`, `INVALID_QUANTITY`.
 
@@ -105,7 +106,7 @@ Changes data, marked destructive. Helper tool.
 
 No input.
 
-Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `requires_high_value_confirmation`.
+Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
 ## set_order_limits
 
@@ -115,12 +116,12 @@ Changes data. Helper tool.
 
 | Input | Type | Required | Notes |
 |---|---|---|---|
-| `max_total` | number or null | no | Highest total payable including fees; null removes the limit (above 0) |
+| `max_total` | number or null | no | Highest total payable including fees. Larger orders are refused. null removes it (above 0) |
 | `max_eta_minutes` | integer or null | no | (above 0) |
 | `diet` | `veg`, `jain`, `eggetarian`, `nonveg` or null | no |  |
 | `allergens` | list of string | no | Replaces the extra allergens for this order (up to 30 entries) |
 
-Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `requires_high_value_confirmation`.
+Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
 ## set_delivery_address
 
@@ -136,7 +137,7 @@ Changes data. Helper tool.
 | `lat` | number | no | (from 6 to 38) |
 | `lng` | number | no | (from 68 to 98) |
 
-Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `requires_high_value_confirmation`.
+Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
 Errors: `UNKNOWN_CITY`.
 
@@ -148,7 +149,7 @@ Changes data. Required tool.
 
 No input.
 
-Returns: `confirmation_id`, `expires_at`, `preview`, `checks`, `requires_high_value_confirmation`, `next_step`.
+Returns: `confirmation_id`, `expires_at`, `preview`, `checks`, `requires_budget_confirmation`, `requires_high_value_confirmation`, `next_step`.
 
 Errors: `CART_EMPTY`, `CART_INVALID`.
 
@@ -162,6 +163,7 @@ Changes data, marked destructive. Required tool.
 |---|---|---|---|
 | `confirmation_id` | string | yes | From preview_order. There is no other way to place an order. (up to 200 characters) |
 | `confirm_high_value` | boolean | no | Set to true only after the user explicitly agreed to a total above ₹2,000 |
+| `confirm_over_budget` | boolean | no | Set to true only after the user explicitly agreed to go over their usual budget |
 
 Returns: `order_id`, `status`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `delivery_address`, `placed_at`, `eta_minutes`, `estimated_delivery_at`, `status_history`, `can_cancel`, `simulation_speed`.
 

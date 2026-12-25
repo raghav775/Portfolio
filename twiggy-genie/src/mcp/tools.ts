@@ -112,10 +112,13 @@ const Cart = {
   limits: z.object({
     diet: z.string(),
     allergens: z.array(z.string()),
-    budget: Money,
+    budget: Money.describe("The user's usual budget per order"),
+    max_total: Money.nullable().describe('Hard limit for this order, when the user stated one'),
     max_eta_minutes: z.number().nullable(),
   }),
   validation: z.object({ ok: z.boolean(), issues: z.array(Issue) }),
+  over_budget_by: Money.describe('Amount above the usual budget, 0 when within it'),
+  requires_budget_confirmation: z.boolean(),
   requires_high_value_confirmation: z.boolean(),
 };
 const Order = {
@@ -180,6 +183,12 @@ export const SearchInput = {
     .optional()
     .describe('Only dishes with meat or fish, for a user who asked for non-veg'),
   jain: z.boolean().optional().describe('Only Jain-friendly dishes'),
+  include_over_budget: z
+    .boolean()
+    .optional()
+    .describe(
+      "Also return dishes above the user's usual budget. Use only when nothing fits it or the user asked to spend more. A stated max_total still applies",
+    ),
   sort: z.enum(['relevance', 'price', 'rating', 'eta']).optional(),
   limit: z.number().int().min(1).max(50).optional().describe('Dishes per page, 10 by default'),
   offset: z.number().int().min(0).max(100_000).optional(),
@@ -215,6 +224,10 @@ export const PlaceInput = {
     .boolean()
     .optional()
     .describe('Set to true only after the user explicitly agreed to a total above ₹2,000'),
+  confirm_over_budget: z
+    .boolean()
+    .optional()
+    .describe('Set to true only after the user explicitly agreed to go over their usual budget'),
 };
 export const LimitsInput = {
   max_total: z
@@ -222,7 +235,7 @@ export const LimitsInput = {
     .positive()
     .nullable()
     .optional()
-    .describe('Highest total payable including fees; null removes the limit'),
+    .describe('Highest total payable including fees. Larger orders are refused. null removes it'),
   max_eta_minutes: z.number().int().positive().nullable().optional(),
   diet: z.enum(DIETS).nullable().optional(),
   allergens: z
@@ -237,18 +250,44 @@ export const TOOLS: ToolDef[] = [
     name: 'search_restaurants',
     title: 'Search restaurants and dishes',
     description:
-      "Find open restaurants and dishes that can be delivered to the user. The user's diet, allergies and budget are always applied by the server, so every dish returned is one they can order. Filters narrow the results further.",
+      "Find open restaurants and dishes that can be delivered to the user. The user's diet and allergies are always applied by the server, and so is their usual budget unless include_over_budget is set. Filters narrow the results further. hidden_matches says why matching dishes were left out.",
     input: SearchInput,
     output: {
       city: z.string(),
       applied: z.object({
         diet: z.string(),
         allergens_excluded: z.array(z.string()),
-        budget_including_fees: Money,
+        budget_including_fees: Money.nullable(),
         max_price: Money.nullable(),
         max_eta_minutes: z.number().nullable(),
       }),
-      restaurants: z.array(Restaurant.extend({ matching_dishes: z.array(Dish) })),
+      corrected_words: z
+        .array(z.object({ from: z.string(), to: z.string() }))
+        .describe('Misspelled query words and the menu words used instead. Tell the user'),
+      unmatched_words: z
+        .array(z.string())
+        .describe('Query words found on no menu in any city: not on offer, or not food'),
+      hidden_matches: z
+        .object({
+          diet: z.number(),
+          allergies: z.number(),
+          budget: z.number(),
+          other_limits: z.number(),
+        })
+        .describe('Dishes that match the query but were left out, by reason'),
+      restaurants: z.array(
+        Restaurant.extend({
+          matching_dishes: z.array(
+            Dish.extend({
+              full_match: z
+                .boolean()
+                .describe(
+                  'False when only part of the query matched: offer it as an alternative, not as the dish asked for',
+                ),
+            }),
+          ),
+        }),
+      ),
       total_dishes: z.number(),
       limit: z.number(),
       offset: z.number(),
@@ -272,7 +311,7 @@ export const TOOLS: ToolDef[] = [
     name: 'add_to_cart',
     title: 'Add a dish to the cart',
     description:
-      'Add a dish. The server refuses dishes that conflict with the diet, allergies, budget or opening hours. If it refuses, explain why and offer an alternative; do not retry the same dish. A cart holds dishes from one restaurant.',
+      'Add a dish. The server refuses dishes that conflict with the diet, allergies, the limits set for this order or opening hours. If it refuses, explain why and offer an alternative; do not retry the same dish. A cart holds dishes from one restaurant.',
     input: AddInput,
     output: Cart,
     readOnly: false,
@@ -342,6 +381,7 @@ export const TOOLS: ToolDef[] = [
       expires_at: z.string(),
       preview: z.object(Cart),
       checks: z.object({ diet: z.string(), allergens: z.string(), budget: z.string() }),
+      requires_budget_confirmation: z.boolean(),
       requires_high_value_confirmation: z.boolean(),
       next_step: z.string(),
     },

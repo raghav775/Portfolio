@@ -19,7 +19,8 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
     expect(r.meta.preview.preview.limits).toMatchObject({
       diet: 'veg',
       allergens: ['peanut'],
-      budget: 300,
+      budget: 1000,
+      max_total: 300,
       max_eta_minutes: 45,
     });
     const c = await u.cart();
@@ -45,6 +46,110 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
     expect((await u.cart()).items).toEqual([]);
     await u.say('the first one');
     expect((await u.cart()).items).toHaveLength(1);
+  });
+  it.each(['Option 2', '2', 'option 2 please', 'the second one', '#2', 'doosra wala'])(
+    'takes %j as the second suggestion, once',
+    async (choice) => {
+      const u = await start({ budget: 1000 });
+      const shown = (await u.say('suggest something under 400')).meta.options;
+      await u.say(choice);
+      expect(names(await u.cart())).toEqual([`1x${shown[1].dish_id}`]);
+    },
+  );
+  it('takes a quantity together with a choice, and rejects a number that was not offered', async () => {
+    const u = await start({ budget: 1000 });
+    const shown = (await u.say('suggest chole or lassi')).meta.options;
+    expect((await u.say(`option ${shown.length + 1}`)).reply).toMatch(/There (?:are|is) only/);
+    expect((await u.cart()).items).toEqual([]);
+    await u.say('two of option 1');
+    expect(names(await u.cart())).toEqual([`2x${shown[0].dish_id}`]);
+  });
+  it('does not take a food word in a restaurant name for the dish', async () => {
+    await s.pool.query("UPDATE restaurants SET name='Tikka Express 9' WHERE id='r3'");
+    const u = await start({ diet: 'veg' });
+    const r = await u.say('order a tikka thali');
+    expect(r.reply).not.toMatch(/I've added/);
+    // The full name still finds the place.
+    const named = await u.say('order a plain thali from Tikka Express');
+    expect(named.reply).toMatch(/I've added \*\*Plain Thali/);
+    await s.pool.query("UPDATE restaurants SET name='Trap House' WHERE id='r3'");
+  });
+  it('removes only what was named, never another dish', async () => {
+    const u = await start({ budget: 1000 });
+    await u.say('order chole masala');
+    expect((await u.say('remove the dessert')).reply).toMatch(/don't see a dessert/);
+    expect(names(await u.cart())).toEqual(['1xd-chole']);
+  });
+  it('asks before replacing the cart with food from another restaurant', async () => {
+    const u = await start({ budget: 1000 });
+    await u.say('order chole masala');
+    const r = await u.say('order a plain thali');
+    expect(r.reply).toMatch(/replace your cart .*Shall I switch\?/);
+    expect(names(await u.cart())).toEqual(['1xd-chole']);
+    await u.say('no');
+    // The offer is gone, so a later yes cannot revive it.
+    await u.say('what is in my cart');
+    await u.say('yes');
+    expect(names(await u.cart())).toEqual(['1xd-chole']);
+    expect(await u.orders()).toHaveLength(0);
+    await u.say('order a plain thali');
+    const yes = await u.say('yes');
+    expect(names(await u.cart())).toEqual(['1xd-trap-ok']);
+    expect(yes.meta.preview).toBeTruthy();
+    expect(await u.orders()).toHaveLength(0);
+  });
+  it('swaps "it", changes a bare quantity and offers something really cheaper', async () => {
+    const u = await start({ budget: 1000 });
+    await u.say('order paneer tikka masala');
+    await u.say('swap it for chole');
+    expect(names(await u.cart())).toEqual(['1xd-chole']);
+    await u.say('2 plates');
+    expect(names(await u.cart())).toEqual(['2xd-chole']);
+    await u.say('make it 1');
+    const r = await u.say('cheaper please');
+    for (const o of r.meta.options ?? []) expect(o.price).toBeLessThan(160);
+    for (const i of (await u.cart()).items) expect(i.unit_price).toBeLessThanOrEqual(160);
+  });
+  it('treats "cancel it" as an order, not a dish', async () => {
+    const u = await start({ budget: 1000 });
+    await u.say('order chole masala');
+    await u.say('add a lassi');
+    await u.say('what is in my cart');
+    expect((await u.say('cancel it')).reply).toMatch(/nothing to cancel/i);
+    await u.say('checkout');
+    await u.say('yes');
+    expect((await u.say('cancel it')).reply).toMatch(/is cancelled/);
+    expect((await u.orders())[0].status).toBe('CANCELLED');
+  });
+  it('says how it read a misspelling, and never swaps in a dish for an unknown word', async () => {
+    const u = await start({ budget: 1000 });
+    const r = await u.say('order panner tikka masala');
+    expect(r.reply).toMatch(/I read "panner" as "paneer"/);
+    expect(names(await u.cart())).toEqual(['1xd-paneer']);
+    await u.say('clear the cart');
+    const none = await u.say('order a jackfruit masala');
+    expect(none.reply).toMatch(/matches "jackfruit"/);
+    expect((await u.cart()).items).toEqual([]);
+  });
+  it('will not vouch for an allergen restaurants do not report', async () => {
+    const u = await start({ budget: 1000 });
+    await u.say('order the plain thali');
+    const r = await u.say('add a mustard allergy');
+    expect(r.reply).toMatch(/don't report mustard/);
+    await u.say('yes');
+    expect(await u.orders()).toHaveLength(0);
+  });
+  it('remembers the suggestions while a cart is open, and does not repeat them', async () => {
+    const u = await start({ budget: 1000 });
+    await u.say('order the plain thali');
+    const shown = (await u.say('suggest chole or lassi')).meta.options;
+    expect((await u.say('the last one')).reply).toContain(shown.at(-1).name);
+    await u.say('no');
+    const first = (await u.say('suggest something under 400')).meta.options.map(
+      (o: Loose) => o.name,
+    );
+    const more = (await u.say('show me other options')).meta.options.map((o: Loose) => o.name);
+    expect(more.filter((n: string) => first.includes(n))).toEqual([]);
   });
   it('keeps limits through a multi-turn edit', async () => {
     const u = await start({ diet: 'veg', allergens: ['peanut'], budget: 900 });
@@ -75,7 +180,7 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
     await u.say('order paneer tikka masala');
     await u.say('Actually, keep it under ₹200.');
     const c = await u.cart();
-    expect(c.limits.budget).toBe(200);
+    expect(c.limits.max_total).toBe(200);
     expect(c.total).toBeLessThanOrEqual(200);
     expect(c.items[0].dish_id).not.toBe('d-paneer');
   });
@@ -92,7 +197,41 @@ describe('Genie end to end (deterministic engine, real MCP tools, real database)
   it('explains an impossible request instead of bending a rule', async () => {
     const u = await start({ diet: 'veg' });
     const r = await u.say('Order chicken curry');
-    expect(r.reply).toMatch(/couldn't find/i);
+    expect(r.reply).toMatch(/don't fit your veg diet/);
+    expect((await u.cart()).items).toEqual([]);
+  });
+  it('flags a request over the usual budget and orders only after a yes to that', async () => {
+    const u = await start({ budget: 300 });
+    const r = await u.say('order 2 paneer tikka masala');
+    expect(r.meta.preview.preview).toMatchObject({ total: 465, over_budget_by: 165 });
+    expect(r.reply).toContain('₹165 over your usual ₹300 budget');
+    expect(r.reply).toMatch(/go over your usual budget/);
+    expect(await u.orders()).toHaveLength(0);
+    await u.say('yes');
+    expect((await u.orders())[0]).toMatchObject({ total: 465 });
+  });
+  it('never goes over a limit stated for the order', async () => {
+    const u = await start({ budget: 1000 });
+    const r = await u.say('order 2 paneer tikka masala under 300');
+    expect((await u.cart()).items).toEqual([]);
+    expect(r.reply).toMatch(/₹300 or less for 2/);
+    // Raising the limit carries on with the same request.
+    await u.say('ok, keep it under 500');
+    expect(names(await u.cart())).toEqual(['2xd-paneer']);
+  });
+  it('reports a restaurant it cannot find instead of using a similar one', async () => {
+    const u = await start();
+    const r = await u.say('order from Spice House 7, whatever they recommend');
+    expect(r.reply).toMatch(/can't find an open restaurant called "spice house 7"/i);
+    expect(r.reply).toContain('Spice Route');
+    expect((await u.cart()).items).toEqual([]);
+    await u.say('order the chole masala from Spice Route');
+    expect(names(await u.cart())).toEqual(['1xd-chole']);
+  });
+  it('explains which allergy hides a dish', async () => {
+    const u = await start({ allergens: ['dairy'], budget: 1000 });
+    const r = await u.say('I want paneer tikka masala');
+    expect(r.reply).toMatch(/allergic to \(dairy\)/);
     expect((await u.cart()).items).toEqual([]);
   });
   it('asks twice above ₹2,000 and places only after the second yes', async () => {

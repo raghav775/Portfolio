@@ -1,5 +1,6 @@
 import type { Db } from '../db.js';
-import { normalizeAllergens } from '../domain/allergens.js';
+import { closestWord } from '../domain/spelling.js';
+import { normalizeAllergens, unreported } from '../domain/allergens.js';
 import { stricterDiet, type Diet } from '../domain/diet.js';
 import { haversineKm, normalizeCity, travelMinutes, type Point } from '../domain/geo.js';
 import { isOpenAt, type Hours } from '../domain/hours.js';
@@ -149,6 +150,7 @@ export interface SearchFilters {
   jain?: boolean | undefined;
   nonveg_only?: boolean | undefined;
   include_closed?: boolean | undefined;
+  include_over_budget?: boolean | undefined;
   sort?: 'relevance' | 'price' | 'rating' | 'eta' | undefined;
   limit?: number | undefined;
   offset?: number | undefined;
@@ -174,6 +176,39 @@ export function queryTerms(q: string): string[] {
 /** Word-prefix match so "momo" finds "momos"; terms contain only letters and digits. */
 const termPattern = (t: string) => `\\m${t.length > 3 ? t.replace(/(es|s)$/, '') : t}`;
 
+/** Fixes misspelled menu words and reports words that match nothing on any menu. */
+async function resolveTerms(db: Db, query: string | undefined) {
+  const terms = query ? queryTerms(query) : [];
+  const corrected: { from: string; to: string }[] = [];
+  const unmatched: string[] = [];
+  if (terms.length) {
+    const { rows } = await db.query<{ n: number }>(
+      `SELECT n::int FROM unnest($1::text[]) WITH ORDINALITY AS x(t, n)
+        WHERE NOT EXISTS (SELECT 1 FROM dishes d WHERE d.search_text ~ x.t)
+          AND NOT EXISTS (SELECT 1 FROM restaurants r WHERE lower(r.name) ~ x.t)`,
+      [terms.map(termPattern)],
+    );
+    if (rows.length) {
+      const { rows: vocabulary } = await db.query<{ w: string }>(
+        `SELECT DISTINCT w FROM (SELECT search_text AS s FROM dishes UNION SELECT lower(name) FROM restaurants) x,
+          regexp_split_to_table(x.s, '[^a-z]+') w WHERE length(w) > 2 ORDER BY w`,
+      );
+      for (const { n } of rows) {
+        const from = terms[n - 1]!;
+        const to = closestWord(
+          from,
+          vocabulary.map((v) => v.w),
+        );
+        if (to) {
+          terms[n - 1] = to;
+          corrected.push({ from, to });
+        } else unmatched.push(from);
+      }
+    }
+  }
+  return { terms, corrected, unmatched };
+}
+
 export async function search(db: Db, userId: string, f: SearchFilters, now = new Date()) {
   const { policy, city: homeCity } = await loadPolicy(db, userId);
   const address = await deliveryPoint(db, userId);
@@ -189,6 +224,11 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
   const maxEta = f.max_eta_minutes ?? policy.maxEtaMinutes;
   const limit = Math.min(f.limit ?? 10, 50);
   const offset = f.offset ?? 0;
+  const ceiling = Math.min(
+    f.include_over_budget ? Infinity : policy.budgetPaise,
+    policy.maxTotalPaise ?? Infinity,
+  );
+  const silent = unreported(allergens).length > 0;
 
   // Step 1: open restaurants in the city, with travel time and fees worked out once each.
   const { rows: candidates } = await db.query<RestaurantRow>(
@@ -200,35 +240,66 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
     .filter(({ r }) => f.include_closed || takesOrders(r, now))
     .filter(({ r }) => f.min_rating === undefined || (r.rating ?? 0) >= f.min_rating);
   const byId = new Map(near.map((x) => [x.r.id, x]));
-  const terms = f.query ? queryTerms(f.query) : [];
+  const { terms, corrected, unmatched } = await resolveTerms(db, f.query);
 
   // Step 2: dishes, filtered, ranked and paginated by the database.
   const travelById = near.map((x) => travelMinutes(x.km));
-  const { rows } = await db.query<DishRow & { travel: number; hits: number; full_count: number }>(
-    `WITH near AS (SELECT * FROM unnest($1::text[],$2::int[],$3::int[]) AS n(rid,travel,fees)),
-     m AS (SELECT ${DISH_COLS}, n.travel,
-        (SELECT count(*)::int FROM unnest($4::text[]) t WHERE d.search_text ~ t OR lower(r.name) ~ t) AS hits,
-        (SELECT count(*)::int FROM unnest($4::text[]) t WHERE lower(d.name) ~ t) AS name_hits
+  // `found` keeps what a filter removes, so the answer can say why something is missing.
+  const { rows: all } = await db.query<
+    DishRow & {
+      travel: number;
+      full_count: number;
+      full_match: boolean;
+      hidden: Record<string, number>;
+    }
+  >(
+    // A food word in a restaurant's name says nothing about its dishes: "chicken biryani" must not
+    // match a chicken roll at "Biryani Express". Name words count when no dish uses them, or when the
+    // query spells out the whole name (numbers aside).
+    `WITH q AS (SELECT t, NOT EXISTS (SELECT 1 FROM dishes x WHERE x.search_text ~ t) AS name_only
+        FROM unnest($4::text[]) t),
+     near AS (SELECT n.*, lower(nr.name) AS rname, NOT EXISTS (
+          SELECT 1 FROM regexp_split_to_table(lower(nr.name), '[^a-z]+') w
+           WHERE length(w) > 1 AND NOT EXISTS (SELECT 1 FROM q WHERE w ~ q.t)) AS named
+        FROM unnest($1::text[],$2::int[],$3::int[]) AS n(rid,travel,fees) JOIN restaurants nr ON nr.id=n.rid),
+     found AS (SELECT d.id, n.travel, d.rating, d.price_paise, d.prep_minutes,
+        (SELECT count(*)::int FROM q WHERE d.search_text ~ t OR ((name_only OR n.named) AND n.rname ~ t)) AS hits,
+        (SELECT count(*)::int FROM unnest($4::text[]) t WHERE lower(d.name) ~ t) AS name_hits,
+        d.price_paise + n.fees <= $5 AS budget_ok,
+        d.price_paise <= $6 AND d.price_paise >= $7
+          AND ($8::int IS NULL OR d.prep_minutes + n.travel <= $8)
+          AND ($9::int IS NULL OR d.spice_level >= $9) AND ($10::int IS NULL OR d.spice_level <= $10) AS limits_ok,
+        CASE $13 WHEN 'nonveg' THEN true WHEN 'eggetarian' THEN d.diet IN ('veg','egg') WHEN 'veg' THEN d.diet='veg' ELSE d.diet='veg' AND d.jain_ok IS TRUE END AS diet_ok,
+        cardinality($14::text[])=0 OR (d.allergens_known
+          AND NOT EXISTS (SELECT 1 FROM dish_allergens a WHERE a.dish_id=d.id AND a.allergen=ANY($14))
+          AND (NOT $19::boolean OR EXISTS (SELECT 1 FROM dish_ingredients i WHERE i.dish_id=d.id))) AS allergens_ok
       FROM dishes d JOIN near n ON n.rid=d.restaurant_id JOIN restaurants r ON r.id=d.restaurant_id
       WHERE d.is_available
-        AND d.price_paise + n.fees <= $5 AND d.price_paise <= $6 AND d.price_paise >= $7
-        AND ($8::int IS NULL OR d.prep_minutes + n.travel <= $8)
-        AND ($9::int IS NULL OR d.spice_level >= $9) AND ($10::int IS NULL OR d.spice_level <= $10)
         AND ($11::text IS NULL OR lower(d.cuisine) = lower($11) OR EXISTS (SELECT 1 FROM restaurant_categories k WHERE k.restaurant_id=r.id AND lower(k.category)=lower($11)))
         AND ($12::text IS NULL OR lower(d.category) = lower($12)) AND (NOT $18::boolean OR d.diet='nonveg')
-        AND CASE $13 WHEN 'nonveg' THEN true WHEN 'eggetarian' THEN d.diet IN ('veg','egg') WHEN 'veg' THEN d.diet='veg' ELSE d.diet='veg' AND d.jain_ok IS TRUE END
-        AND (cardinality($14::text[])=0 OR (d.allergens_known AND NOT EXISTS (SELECT 1 FROM dish_allergens a WHERE a.dish_id=d.id AND a.allergen=ANY($14)))))
-     SELECT *, count(*) OVER ()::int AS full_count FROM m
-     WHERE cardinality($4::text[])=0 OR hits = (SELECT max(hits) FROM m) AND hits > 0
-     ORDER BY CASE WHEN $15='price' THEN price_paise WHEN $15='eta' THEN prep_minutes+travel END ASC NULLS LAST,
-              CASE WHEN $15='relevance' THEN name_hits END DESC NULLS LAST, rating DESC NULLS LAST, price_paise, id
-     LIMIT $16 OFFSET $17`,
+     ),
+     m AS (SELECT * FROM found WHERE budget_ok AND limits_ok AND diet_ok AND allergens_ok),
+     page AS (SELECT *, count(*) OVER ()::int AS full_count FROM m
+       WHERE cardinality($4::text[])=0 OR hits = (SELECT max(hits) FROM m) AND hits > 0
+       ORDER BY CASE WHEN $15='price' THEN price_paise WHEN $15='eta' THEN prep_minutes+travel END ASC NULLS LAST,
+                CASE WHEN $15='relevance' THEN name_hits END DESC NULLS LAST, rating DESC NULLS LAST, price_paise, id
+       LIMIT $16 OFFSET $17),
+     why AS (SELECT jsonb_build_object(
+         'diet', count(*) FILTER (WHERE NOT diet_ok),
+         'allergies', count(*) FILTER (WHERE diet_ok AND NOT allergens_ok),
+         'budget', count(*) FILTER (WHERE diet_ok AND allergens_ok AND NOT budget_ok),
+         'other_limits', count(*) FILTER (WHERE diet_ok AND allergens_ok AND budget_ok AND NOT limits_ok)) AS hidden
+       FROM found WHERE hits = cardinality($4::text[]))
+     SELECT ${DISH_COLS}, p.travel, p.full_count, p.hits = cardinality($4::text[]) AS full_match, why.hidden
+       FROM why LEFT JOIN page p ON true LEFT JOIN dishes d ON d.id=p.id
+      ORDER BY CASE WHEN $15='price' THEN p.price_paise WHEN $15='eta' THEN p.prep_minutes+p.travel END ASC NULLS LAST,
+               CASE WHEN $15='relevance' THEN p.name_hits END DESC NULLS LAST, p.rating DESC NULLS LAST, p.price_paise, p.id`,
     [
       near.map((x) => x.r.id),
       travelById,
       near.map((x) => deliveryFeePaise(x.r.delivery_fee_paise, x.km) + SERVICE_FEE_PAISE),
       terms.map(termPattern),
-      policy.budgetPaise,
+      Math.min(ceiling, 2_000_000_000),
       f.max_price === undefined ? 2_000_000_000 : Math.round(f.max_price * 100),
       Math.round((f.min_price ?? 0) * 100),
       maxEta,
@@ -242,14 +313,20 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
       limit,
       offset,
       f.nonveg_only ?? false,
+      silent,
     ],
   );
+  const rows = all.filter((d) => d.id !== null);
   // Step 3: the shared guard has the last word (it also covers non-canonical allergens).
   const safe = rows.filter((d) => dishIssues(d, { diet, allergens }).length === 0);
-  const groups = new Map<string, ReturnType<typeof presentDish>[]>();
+  type Match = ReturnType<typeof presentDish> & { full_match: boolean };
+  const groups = new Map<string, Match[]>();
   for (const d of safe) {
     const list = groups.get(d.restaurant_id) ?? [];
-    list.push(presentDish(d, [], d.prep_minutes + d.travel));
+    list.push({
+      ...presentDish(d, [], d.prep_minutes + d.travel),
+      full_match: d.full_match,
+    });
     groups.set(d.restaurant_id, list);
   }
   const total = rows[0]?.full_count ?? 0;
@@ -258,9 +335,17 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
     applied: {
       diet,
       allergens_excluded: allergens,
-      budget_including_fees: rupees(policy.budgetPaise),
+      budget_including_fees: Number.isFinite(ceiling) ? rupees(ceiling) : null,
       max_price: f.max_price ?? null,
       max_eta_minutes: maxEta,
+    },
+    corrected_words: corrected,
+    unmatched_words: unmatched,
+    hidden_matches: all[0]!.hidden as {
+      diet: number;
+      allergies: number;
+      budget: number;
+      other_limits: number;
     },
     restaurants: [...groups].map(([id, list]) => {
       const { r, km } = byId.get(id)!;

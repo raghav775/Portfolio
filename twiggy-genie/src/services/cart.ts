@@ -117,10 +117,10 @@ export async function evaluateCart(db: Db, userId: string, now = new Date()): Pr
       message: `${restaurant.name} is in ${restaurant.city} and cannot deliver to ${address.city}.`,
     });
   }
-  if (sums.total > policy.budgetPaise) {
+  if (policy.maxTotalPaise !== null && sums.total > policy.maxTotalPaise) {
     issues.push({
       code: 'BUDGET_EXCEEDED',
-      message: `The total of ${inr(sums.total)} including fees is over your ${inr(policy.budgetPaise)} budget.`,
+      message: `The total of ${inr(sums.total)} including fees is over the ${inr(policy.maxTotalPaise)} limit for this order.`,
     });
   }
   if (policy.maxEtaMinutes !== null && prep + travel > policy.maxEtaMinutes) {
@@ -131,6 +131,9 @@ export async function evaluateCart(db: Db, userId: string, now = new Date()): Pr
   }
   return { ...base, restaurant, totals: sums, prep, travel, issues };
 }
+
+/** How far the total is above the user's usual budget, in paise. */
+export const overBudget = (s: CartState) => Math.max(0, s.totals.total - s.policy.budgetPaise);
 
 export function presentCart(s: CartState) {
   return {
@@ -160,9 +163,12 @@ export function presentCart(s: CartState) {
       diet: s.policy.diet,
       allergens: s.policy.allergens,
       budget: rupees(s.policy.budgetPaise),
+      max_total: s.policy.maxTotalPaise === null ? null : rupees(s.policy.maxTotalPaise),
       max_eta_minutes: s.policy.maxEtaMinutes,
     },
     validation: { ok: s.issues.length === 0, issues: s.issues },
+    over_budget_by: rupees(overBudget(s)),
+    requires_budget_confirmation: overBudget(s) > 0,
     requires_high_value_confirmation: isHighValue(s.totals.total),
   };
 }

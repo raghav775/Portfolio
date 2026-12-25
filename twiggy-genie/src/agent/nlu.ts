@@ -47,6 +47,12 @@ export interface Parsed {
   sort: 'price' | 'rating' | 'eta' | null;
   /** "less spicy", "cheaper": relative to what is in the cart. */
   relative: 'less_spicy' | 'more_spicy' | 'cheaper' | 'faster' | null;
+  /** Which numbered suggestion was chosen, counting from 1; -1 is the last one. */
+  pick: number | null;
+  /** "Something else", "other options": leave out what was just shown. */
+  other: boolean;
+  /** Asked for something light or healthy. */
+  light: boolean;
   /** Text after "from", which may name a restaurant. */
   from: string | null;
 }
@@ -230,7 +236,7 @@ const FILLER = new Set(
    sure swap switch take tasty tell than thank thanks that the them then there these they thing things this those to too top total treat try up us usual very want was we well what what's whatever where which will
    with would yaar yes yummy you your yourself us under within rupees rs inr budget price priced cost costing minutes mins min hour total each per also another extra evening morning night afternoon time
    make it's lets let's do kindly mood wala wali hoon hu main hum per favourite favorite popular light heavy filling healthy big small large regular arrive arrives arriving reach ready
-   dikhao batao bata de do dijiye lao bhej bhejo aaj raat family kids husband wife mom dad colleagues office team double second first last previous again repeat eating having`.split(
+   dikhao batao bata de do dijiye lao bhej bhejo aaj raat family kids husband wife mom dad colleagues office team thoda thodi zyada bahut aur else other different more nd rd double second first last previous again repeat eating having`.split(
     /\s+/,
   ),
 );
@@ -241,7 +247,31 @@ const CATEGORY: [NonNullable<Parsed['category']>, RegExp][] = [
   ['starter', /\b(starters?|appeti[sz]ers?|sides?|side dish)\b/],
 ];
 
-function words(t: string): string[] {
+/** "option 2", "#2", "the second one", or a bare "2" on its own. */
+const PICK = new RegExp(
+  [1, 2, 3, 4, 5]
+    .map(
+      (n) =>
+        `\\b(?:option|number|choice|no\\.?) ?#? ?(${n})\\b|(?:^|\\s)# ?(${n})\\b|^(${n})[.)]?(?: please| pls)?[.!]?$`,
+    )
+    .concat(
+      [
+        'first|1st|pehl[aei]|top(?= one)',
+        'second|2nd|d(?:oo|u)sr[aei]',
+        'third|3rd|t(?:ee|i)sr[aei]',
+        'fourth|4th',
+        'fifth|5th',
+        'last',
+      ].map(
+        (w) =>
+          `\\b(?:the )?(${w})\\b(?= (?:one|option|choice|wal[aei]|please)\\b|[.,!]|$)(?: (?:one|option|choice|wal[aei]))?`,
+      ),
+    )
+    .join('|'),
+);
+const PICK_VALUES = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4, 5, 5, 5, 1, 2, 3, 4, 5, -1];
+
+export function words(t: string): string[] {
   return [
     ...new Set(
       (t.match(/[\p{L}][\p{L}']*/gu) ?? []).filter(
@@ -264,9 +294,18 @@ export function parse(text: string): Parsed {
     address: null,
     sort: null,
     relative: null,
+    pick: null,
+    other: /\b(?:else|other|different|aur kuch|kuch aur|more options)\b/.test(full),
+    light: /\b(light|healthy|halka)\b/.test(full),
     from: null,
   };
   let t = rest;
+  // Taken out of the text at once, so the 2 in "option 2 please" is never read as two portions.
+  const pick = PICK.exec(t);
+  if (pick) {
+    p.pick = PICK_VALUES[pick.slice(1).findIndex(Boolean)]!;
+    t = t.replace(pick[0], ' ; ');
+  }
 
   const addr =
     /\b(?:deliver(?:y)?|send|ship|bring)(?: it| this| the order| my order)? (?:to|at) (?:my )?(.{3,200})$/i.exec(
@@ -303,7 +342,10 @@ export function parse(text: string): Parsed {
       `\\b(\\d{1,2}|${NUM_WORD}|a couple)(?: x| plates?(?: of)?| portions?(?: of)?| servings?(?: of)?| pieces?(?: of)?| of)? (?=[a-z])`,
     ).exec(t) ??
     /\bx ?(\d{1,2})\b/.exec(t) ??
-    /\bdo plates?\b/.exec(t);
+    /\bdo plates?\b/.exec(t) ??
+    new RegExp(
+      `\\bfor (\\d{1,2}|${NUM_WORD})(?= people| persons?| guests?| of us|\\s*(?:[;,.!]|please\\b|$))`,
+    ).exec(t);
   if (q)
     p.quantity = q[1] === undefined ? 2 : q[1] === 'double' || q[1] === 'a couple' ? 2 : num(q[1]);
 
@@ -319,7 +361,13 @@ export function parse(text: string): Parsed {
     if (!wantsAddress && words(t.replace(norm(p.address), ' ')).length) p.action = 'order';
     if (p.action === 'order') t = t.replace(norm(addr[1]!), ' ');
   } else if (wantsAddress) set('address');
-  else if (/\b(cancel|call off)\b/.test(full) && /\border\b/.test(full)) set('cancel_order');
+  else if (
+    (/\b(cancel|call off)\b/.test(full) && /\border\b/.test(full)) ||
+    /^(?:please |no,? )*cancel(?: (?:it|that|this|everything|all|karo|kar do|please))*[.! ]*$/.test(
+      full,
+    )
+  )
+    set('cancel_order');
   else if (/\b(track|status|where(?:'s| is) my (?:order|food)|kahan (?:hai|pahunch))\b/.test(full))
     set('track');
   else if (
@@ -346,7 +394,11 @@ export function parse(text: string): Parsed {
     )
   )
     set('preview');
-  else if (swap && !/^(?:it|that|quantity|the quantity)$/.test(swap[1]!.trim())) {
+  else if (
+    swap &&
+    !/^(?:the )?quantity$/.test(swap[1]!.trim()) &&
+    !(/^(?:it|that|this|them)$/.test(swap[1]!.trim()) && !words(swap[2]!).length)
+  ) {
     set('swap');
     const insteadOf = / instead of /.test(swap[0]);
     p.target = words(insteadOf ? swap[2]! : swap[1]!);
@@ -383,6 +435,9 @@ export function parse(text: string): Parsed {
 
   if (p.from) t = t.replace(`from ${p.from}`, ' ').replace(p.from, ' ');
   p.terms = words(t.replace(/\bveg(?:etarian|gie)?\b(?=\s*;|\s*$)/g, ' '));
+  // "Add a sesame allergy" adds a limit, not a dish.
+  if (p.action === 'add' && !p.terms.length && !p.category && (limits.allergens || limits.diet))
+    p.action = 'refine';
   if (p.action === 'order' && !p.terms.length && !p.category && !p.from && p.quantity === null) {
     const onlyLimits =
       Object.keys(limits).length > 0 &&
