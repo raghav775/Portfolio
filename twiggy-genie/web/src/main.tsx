@@ -83,6 +83,7 @@ function App() {
           <div className={tab === 'Genie' ? 'h-full' : 'hidden'}>
             <Chat
               name={profile.name}
+              cart={cart}
               onCart={setCart}
               ask={ask}
               onAsked={() => setAsk(null)}

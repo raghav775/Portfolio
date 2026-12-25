@@ -179,6 +179,21 @@ describe('group orders', () => {
       }),
     );
   });
+  it('keeps a guest to the restaurant of the group, without touching anyone’s dishes', async () => {
+    const { h, g } = await party();
+    const guest = await s.chat(g.token);
+    await guest.say('add a lassi');
+    const before = lines(await h.call('view_cart'));
+    const other = await guest.say('I want pad thai');
+    expect(other.reply).toMatch(/The group is ordering from .* These do:/s);
+    expect(other.reply).not.toMatch(/switch|replace/i);
+    const place = await guest.say('order something from Wok This Way');
+    expect(place.reply).toMatch(/one order can only come from one restaurant/);
+    await guest.say('yes');
+    expect(lines(await h.call('view_cart'))).toEqual(before);
+    expect((await guest.say('clear the cart')).reply).toMatch(/Your dishes are out of Asha/);
+    expect(lines(await h.call('view_cart'))).toEqual(['Asha:1xd-chole']);
+  });
   it('works in conversation: the guest adds, the host confirms', async () => {
     const h = await named('Asha', { budget: 1000 });
     const g = await named('Ravi', { diet: 'veg' });
@@ -188,6 +203,8 @@ describe('group orders', () => {
     expect((await guest.say(`join ${code}`)).reply).toContain("Asha's group order");
     const added = await guest.say('add a lassi');
     expect(added.reply).toMatch(/Asha will review and place/);
+    // Nothing is tried on the guest's behalf that only the host may do.
+    expect(added.meta.tools.every((t: Loose) => t.ok)).toBe(true);
     expect((await guest.say('yes')).reply).toMatch(/Asha will review and place/);
     expect((await guest.say('remove the chole')).reply).toMatch(/don't see|haven't added/);
     const bill = await host.say('checkout');

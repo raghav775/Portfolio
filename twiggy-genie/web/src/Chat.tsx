@@ -53,12 +53,14 @@ function sayAloud(reply: string) {
 
 export function Chat({
   name,
+  cart,
   onCart,
   ask,
   onAsked,
   onTrack,
 }: {
   name: string;
+  cart: Cart | null;
   onCart: (c: Cart) => void;
   ask: string | null;
   onAsked: () => void;
@@ -240,6 +242,7 @@ export function Chat({
               key={i}
               msg={m}
               live={i === lastIndex && !busy}
+              current={cart}
               onSend={(t) => void send(t)}
               onRetry={() => void send(msgs[i - 1]!.content)}
               onTrack={onTrack}
@@ -297,9 +300,12 @@ function Reply({
   onSend,
   onRetry,
   onTrack,
+  current,
 }: {
   msg: Msg;
   live: boolean;
+  /** The cart as it is now, which someone else in a group may have changed. */
+  current: Cart | null;
   onSend: (t: string) => void;
   onRetry: () => void;
   onTrack: () => void;
@@ -323,7 +329,14 @@ function Reply({
         <RichText text={text} />
       )}
       {options && options.length > 0 && <Options options={options} live={live} onSend={onSend} />}
-      {preview && <Preview cart={preview.preview} live={live && !order} onSend={onSend} />}
+      {preview && (
+        <Preview
+          cart={preview.preview}
+          live={live && !order}
+          changed={!!current && billOf(current) !== billOf(preview.preview)}
+          onSend={onSend}
+        />
+      )}
       {order && <Placed order={order} onTrack={onTrack} />}
       {msg.error && (
         <Notice>
@@ -422,13 +435,23 @@ function Options({
   );
 }
 
+/** What a bill commits to. The server compares the same things before it places an order. */
+const billOf = (c: Cart) =>
+  JSON.stringify([
+    c.total,
+    c.delivery_address.line,
+    c.items.map((i) => [i.item_id, i.quantity, i.unit_price]),
+  ]);
+
 function Preview({
   cart,
   live,
+  changed,
   onSend,
 }: {
   cart: Cart;
   live: boolean;
+  changed: boolean;
   onSend: (t: string) => void;
 }) {
   return (
@@ -465,7 +488,15 @@ function Preview({
           </p>
         )}
       </div>
-      {live && (
+      {live && changed && (
+        <div className="bg-haze flex flex-wrap items-center gap-3 p-3">
+          <p className="text-sm font-semibold">The cart has changed since this bill.</p>
+          <button className="btn-main" onClick={() => onSend('Review my order')}>
+            See the new bill
+          </button>
+        </div>
+      )}
+      {live && !changed && (
         <div className="bg-haze flex flex-wrap gap-2 p-3">
           <button className="btn-main" onClick={() => onSend('Yes, place the order')}>
             Place order for {rs(cart.total)}

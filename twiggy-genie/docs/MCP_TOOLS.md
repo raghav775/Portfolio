@@ -71,7 +71,7 @@ Changes data. Required tool.
 
 Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `group`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
-Errors: `NOT_FOUND`, `DIET_CONFLICT`, `ALLERGEN_CONFLICT`, `ALLERGEN_UNKNOWN`, `BUDGET_EXCEEDED`, `ETA_EXCEEDED`, `RESTAURANT_CLOSED`, `DISH_UNAVAILABLE`, `OUT_OF_DELIVERY_AREA`, `CART_RESTAURANT_CONFLICT`, `INVALID_QUANTITY`.
+Errors: `NOT_FOUND`, `DIET_CONFLICT`, `ALLERGEN_CONFLICT`, `ALLERGEN_UNKNOWN`, `BUDGET_EXCEEDED`, `ETA_EXCEEDED`, `RESTAURANT_CLOSED`, `DISH_UNAVAILABLE`, `OUT_OF_DELIVERY_AREA`, `CART_RESTAURANT_CONFLICT`, `INVALID_QUANTITY`, `INVALID_NOTE`, `GROUP_CLOSED`.
 
 ## view_cart
 
@@ -139,7 +139,7 @@ Changes data. Helper tool.
 
 Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `group`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
-Errors: `UNKNOWN_CITY`.
+Errors: `UNKNOWN_CITY`, `GROUP_HOST_ONLY`.
 
 ## start_group_order
 
@@ -150,6 +150,8 @@ Changes data. Helper tool.
 No input.
 
 Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `group`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
+
+Errors: `ALREADY_IN_GROUP`.
 
 ## join_group_order
 
@@ -163,6 +165,8 @@ Changes data. Helper tool.
 
 Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `group`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
 
+Errors: `GROUP_NOT_FOUND`, `GROUP_FULL`, `ALREADY_IN_GROUP`.
+
 ## leave_group_order
 
 A member leaves and takes their dishes out. For the host this closes the group and removes everyone else's dishes.
@@ -172,6 +176,8 @@ Changes data, marked destructive. Helper tool.
 No input.
 
 Returns: `cart_version`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `eta_minutes`, `delivery_address`, `limits`, `group`, `validation`, `over_budget_by`, `requires_budget_confirmation`, `requires_high_value_confirmation`.
+
+Errors: `NOT_IN_GROUP`.
 
 ## preview_order
 
@@ -183,7 +189,7 @@ No input.
 
 Returns: `confirmation_id`, `expires_at`, `preview`, `checks`, `requires_budget_confirmation`, `requires_high_value_confirmation`, `next_step`.
 
-Errors: `CART_EMPTY`, `CART_INVALID`.
+Errors: `CART_EMPTY`, `CART_INVALID`, `GROUP_HOST_ONLY`.
 
 ## place_order
 
@@ -199,7 +205,7 @@ Changes data, marked destructive. Required tool.
 
 Returns: `order_id`, `status`, `restaurant`, `items`, `subtotal`, `delivery_fee`, `service_fee`, `total`, `currency`, `delivery_address`, `placed_at`, `eta_minutes`, `estimated_delivery_at`, `status_history`, `can_cancel`, `simulation_speed`.
 
-Errors: `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_ALREADY_USED`, `CONFIRMATION_STALE`, `HIGH_VALUE_CONFIRMATION_REQUIRED`, `CART_INVALID`.
+Errors: `CONFIRMATION_INVALID`, `CONFIRMATION_EXPIRED`, `CONFIRMATION_ALREADY_USED`, `CONFIRMATION_STALE`, `BUDGET_CONFIRMATION_REQUIRED`, `HIGH_VALUE_CONFIRMATION_REQUIRED`, `CART_INVALID`.
 
 ## track_order
 

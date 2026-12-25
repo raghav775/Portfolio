@@ -144,10 +144,15 @@ test('two people order together and only the host can place it', async ({ browse
   await expect(guestCart).toContainText('Asha Rao will review and place this order');
   await expect(guestCart.getByRole('button', { name: 'One less Chole Masala' })).toBeDisabled();
   await expect(guestCart).not.toContainText('12 MG Road');
+  await expect(guestCart).toContainText('Every dish fits the person it is for.');
 
   // The host sees the new dish without doing anything.
   await expect(hostCart).toContainText('for Ravi Shah', { timeout: 10_000 });
-  await hostCart.getByRole('button', { name: 'Review order' }).click();
+  await closeCart(host);
+  // The bill the host was looking at is out of date, so it can no longer be accepted.
+  await expect(host.getByText('The cart has changed since this bill.')).toBeVisible();
+  await expect(host.getByRole('button', { name: /Place order for/ })).toHaveCount(0);
+  await host.getByRole('button', { name: 'See the new bill' }).click();
   await host.getByRole('button', { name: /Place order for/ }).click();
   await expect(host.getByText('has your order')).toBeVisible();
 });

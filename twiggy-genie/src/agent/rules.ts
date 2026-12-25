@@ -115,8 +115,11 @@ async function answer(s: Session, p: Parsed): Promise<string> {
       return c.ok ? cartText(c.data) : c.error.message;
     }
     case 'clear': {
-      const c = await s.call('clear_cart');
-      return c.ok ? 'Your cart is empty now. What would you like instead?' : c.error.message;
+      const c = await s.call<CartView>('clear_cart');
+      if (!c.ok) return c.error.message;
+      return isGuestIn(c.data)
+        ? `Your dishes are out of ${c.data.group!.host}'s group order. What would you like instead?`
+        : 'Your cart is empty now. What would you like instead?';
     }
     case 'preview':
       return preview(s, '');
@@ -232,6 +235,13 @@ async function find(
   let unmatched: string[] = [];
   const cartNow = await s.call<CartView>('view_cart');
   const cart = cartNow.ok && cartNow.data.items.length ? cartNow.data : null;
+  // A guest cannot replace what others chose, so only the group's restaurant is worth searching.
+  if (cart && isGuestIn(cart)) {
+    const from = p.from && words(p.from).length ? clean(p.from) : null;
+    return from && !clean(cart.restaurant!.name).includes(from)
+      ? groupIsFrom(cart)
+      : addFromCurrent(s, p, cart);
+  }
   // Once a cart exists, more food has to come from the same kitchen.
   if (cart?.restaurant && !elsewhere && (p.action === 'add' || p.category) && !p.from)
     return addFromCurrent(s, p, cart);
@@ -590,6 +600,7 @@ async function addAndPreview(
     s.state.wanted = quantity;
     if (r.error.code === 'CART_RESTAURANT_CONFLICT') {
       const c = await s.call<CartView>('view_cart');
+      if (c.ok && isGuestIn(c.data)) return groupIsFrom(c.data);
       if (c.ok) return proposeSwitch(s, o, quantity, c.data, []);
     }
     return `I couldn't add ${o.name}: ${r.error.message}`;
@@ -600,6 +611,11 @@ async function addAndPreview(
 }
 
 /** One order comes from one restaurant, so a dish from another means replacing the cart. Always ask. */
+/** In someone else's group, with dishes in the cart that are not this user's to remove. */
+const isGuestIn = (c: CartView) => c.group?.role === 'member' && c.items.some((i) => !i.yours);
+const groupIsFrom = (c: CartView) =>
+  `${c.group!.host}'s group is ordering from ${c.restaurant!.name}, and one order can only come from one restaurant. What would you like from there? You can also leave the group and order on your own.`;
+
 function proposeSwitch(
   s: Session,
   option: Option,
@@ -628,6 +644,16 @@ async function addFromCurrent(s: Session, p: Parsed, cart: CartView): Promise<st
     c = c.filter((d) => matches(`${d.name} ${d.category ?? ''}`, p.terms) === p.terms.length);
   else c = c.filter((d) => !inCart.has(d.dish_id));
   if (p.limits.minSpice) c = c.filter((d) => (d.spice_level ?? 0) >= p.limits.minSpice!);
+  if (!c.length && isGuestIn(cart)) {
+    const rest = items
+      .filter((d) => !inCart.has(d.dish_id))
+      .sort((a, b) => rank(p)({ d: a }, { d: b }));
+    if (!rest.length)
+      return `Nothing else at ${name} suits you. Ask ${cart.group!.host} about another restaurant, or leave the group to order on your own.`;
+    s.state.options = rest.slice(0, 3).map((d) => toOption(d, name));
+    offer(s);
+    return `The group is ordering from ${name}, which has no ${p.terms.join(' ') || p.category || 'dish like that'} that suits you. These do:\n${listText(s.state.options)}\nWould you like one of these?`;
+  }
   if (!c.length) {
     const what = p.terms.join(' ') || p.category || 'other dish';
     return `${name} has no ${what} that fits your order. ${await find(s, { ...p, action: 'order' }, {})}`;
@@ -927,11 +953,15 @@ export function previewText(c: CartView): string {
 }
 
 async function preview(s: Session, lead: string, after = ''): Promise<string> {
+  const hostReviews = (c: CartView) =>
+    [lead, cartText(c), `${c.group?.host ?? 'The host'} will review and place this group order.`]
+      .filter(Boolean)
+      .join('\n\n');
+  if (s.cart?.group?.role === 'member') return hostReviews(s.cart);
   const r = await s.call<{ preview: CartView }>('preview_order');
   if (!r.ok && r.error.code === 'GROUP_HOST_ONLY') {
     const c = await s.call<CartView>('view_cart');
-    if (c.ok)
-      return `${lead ? `${lead}\n\n` : ''}${cartText(c.data)}\n\n${c.data.group?.host ?? 'The host'} will review and place this group order.`;
+    if (c.ok) return hostReviews(c.data);
   }
   if (!r.ok) return [lead, r.error.message].filter(Boolean).join(' ');
   s.previewText = previewText(r.data.preview);
