@@ -10,7 +10,7 @@ import { randomBytes } from 'node:crypto';
 import { dirname, resolve } from 'node:path';
 import type { AddressInfo } from 'node:net';
 import { loadConfig } from '../src/config.js';
-import { createPool, migrate } from '../src/db.js';
+import { createPool, migrate, tx } from '../src/db.js';
 import { buildApp } from '../src/http/app.js';
 import { DATASET, type Intent } from '../src/ingest/dataset.js';
 import { ingestOfficial } from '../src/ingest/run.js';
@@ -162,6 +162,28 @@ async function run(intent: Intent): Promise<IntentResult> {
   };
 }
 
+/** Keeps full local runs in the application's own database, so results can be compared over time. */
+async function record(summary: { engines: string[] }, all: IntentResult[]) {
+  const pool = createPool(loadConfig({ ...process.env, NODE_ENV: 'test' }));
+  try {
+    await migrate(pool);
+    await tx(pool, async (c) => {
+      const { rows } = await c.query(
+        'INSERT INTO eval_runs (engine, started_at, summary) VALUES ($1,$2,$3) RETURNING id',
+        [summary.engines.join(', '), startedAt, JSON.stringify(summary)],
+      );
+      await c.query(
+        `INSERT INTO eval_results (run_id, intent_id, passed, detail)
+         SELECT $1, r->>'id', (r->>'pass')::boolean, r FROM jsonb_array_elements($2::jsonb) r`,
+        [rows[0].id, JSON.stringify(all)],
+      );
+    });
+  } finally {
+    await pool.end();
+  }
+}
+
+const startedAt = new Date();
 const only = arg('only')?.split(',').map(Number);
 const intents = oracle.intents.filter((i) => !only || only.includes(i.id));
 const results: IntentResult[] = [];
@@ -175,7 +197,7 @@ try {
 const summary = summarise(results, {
   target: remote ? 'remote server' : 'local server, own database',
   dataset_sha256: DATASET.sha256,
-  at: new Date().toISOString(),
+  at: startedAt.toISOString(),
 });
 if (!only) {
   // A bare name lands in evals/results; a path is used as given.
@@ -183,6 +205,7 @@ if (!only) {
   mkdirSync(dirname(out), { recursive: true });
   writeFileSync(`${out}.json`, `${JSON.stringify({ summary, results }, null, 2)}\n`);
   writeFileSync(`${out}.md`, toMarkdown(summary, results));
+  if (!remote) await record(summary, results);
 }
 if (only || process.argv.includes('--verbose'))
   for (const r of results) {

@@ -7,7 +7,7 @@
 | Browser     | `npm run test:e2e`         | 8 journeys, each on desktop and phone sizes                             | PostgreSQL, Chromium |
 | Evaluation  | `npm run eval`             | The 40 official requests                                                | PostgreSQL           |
 
-`npm test` runs the unit and integration suites together: 321 tests.
+`npm test` runs the unit and integration suites together: 357 tests.
 
 ## Setup
 
@@ -62,6 +62,8 @@ The simulated user says yes to a bill and otherwise takes the first suggestion. 
 | `--verbose`       | Print each conversation                                        |
 
 **Reading the report.** The "Engine" line comes first for a reason. `rules` means no language model was involved, so cost is zero and the score describes the rules engine only. With `ANTHROPIC_API_KEY` set, the same command measures Claude, including tokens and estimated cost.
+
+A full local run is also stored in the `eval_runs` and `eval_results` tables of the database in `DATABASE_URL`, so runs can be compared.
 
 The command exits with an error if any request fails a check.
 

@@ -122,9 +122,9 @@ Delivery time is the slowest dish's preparation plus travel: straight-line dista
 
 Some things to know about the data:
 
-- It has no delivery fees, so Twiggy uses ₹40 for delivery and ₹5 for service. **These amounts are an assumption.**
+- It has no fees, so Twiggy charges ₹15, ₹25 or ₹40 for delivery (up to 3 km, up to 6 km, farther) and ₹5 for service. **These amounts are an assumption.**
 - It has both an `is_open` flag and listed hours. The flag decides. Set `ENFORCE_OPEN_HOURS=true` before ingesting to apply the hours too.
-- It has no ingredient lists. An allergy to something restaurants don't report, such as sesame, therefore blocks every dish instead of guessing.
+- It has no ingredient lists. If you say "no mushrooms", Genie skips dishes with that name and tells you it cannot check further. An allergy to something restaurants don't report, such as sesame, therefore blocks every dish instead of guessing.
 - Some of the 40 sample requests cannot be met literally: no open restaurant in Hyderabad has egg fried rice, for example. Genie says so and offers something that fits.
 
 ## Tests and evaluation

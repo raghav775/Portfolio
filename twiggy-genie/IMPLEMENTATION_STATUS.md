@@ -13,7 +13,7 @@ Every requirement in the scoring rubric, where it lives, what proves it, and how
 
 | Check                                                     | Result                                                                        |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Unit and integration tests                                | 321 of 321 pass                                                               |
+| Unit and integration tests                                | 357 of 357 pass                                                               |
 | Browser journeys (8, on desktop and phone sizes)          | 16 of 16 pass                                                                 |
 | Official requests, `npm run eval`                         | 40 of 40 pass, **with the rules engine; no language model has been measured** |
 | The same 40 against a production build from a fresh clone | 40 of 40 pass                                                                 |
@@ -69,17 +69,17 @@ Every requirement in the scoring rubric, where it lives, what proves it, and how
 
 ## 4. Agent quality (20 points)
 
-| Requirement                                     | Feature                                               | Test                                                       | Code                           | Status                                              |
-| ----------------------------------------------- | ----------------------------------------------------- | ---------------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
-| Uses the real MCP tools                         | MCP client over HTTP with the user's token            | `integration/genie.test.ts`, evals                         | `src/agent/session.ts`         | Verified                                            |
-| Extracts and keeps constraints                  | Budget, time, diet, allergies, spice, quantity, place | `unit/nlu.test.ts`, `integration/genie.test.ts`            | `src/agent/nlu.ts`             | Verified                                            |
-| Multi-turn changes                              | Quantity, swap, remove, cheaper, address, drink       | `integration/genie.test.ts`, `e2e`                         | `src/agent/rules.ts`           | Verified                                            |
-| One question when unclear                       | "something nice", "make it two"                       | `integration/genie.test.ts`, evals 4 and 11                | `src/agent/rules.ts`           | Verified                                            |
-| Explains the impossible and offers alternatives | Counts of what was hidden and why                     | `integration/genie.test.ts`, evals 3, 10, 12               | `src/agent/rules.ts`           | Verified                                            |
-| Always previews, waits for a yes                | A gate in code, for both engines                      | `integration/genie.test.ts`, `llm.test.ts`                 | `src/agent/session.ts`         | Verified                                            |
-| Visible tool calls                              | Names, inputs, results and timing                     | `e2e`                                                      | `web/src/Chat.tsx`             | Verified                                            |
-| No endless loops, recovers from failures        | Caps on steps, calls and time                         | `integration/llm.test.ts`                                  | `src/agent/genie.ts`, `llm.ts` | Tested                                              |
-| Language-model engine                           | Claude through the official SDK                       | `integration/llm.test.ts` (scripted model, local stand-in) | `src/agent/llm.ts`             | **Partly verified: never run against a live model** |
+| Requirement                                     | Feature                                                                 | Test                                                       | Code                           | Status                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- | ------------------------------ | --------------------------------------------------- |
+| Uses the real MCP tools                         | MCP client over HTTP with the user's token                              | `integration/genie.test.ts`, evals                         | `src/agent/session.ts`         | Verified                                            |
+| Extracts and keeps constraints                  | Budget, time, diet, allergies, spice, quantity, place                   | `unit/nlu.test.ts`, `integration/genie.test.ts`            | `src/agent/nlu.ts`             | Verified                                            |
+| Multi-turn changes                              | Quantity, swap, remove, cheaper, address, drink, questions about a dish | `integration/genie.test.ts`, `e2e`                         | `src/agent/rules.ts`           | Verified                                            |
+| One question when unclear                       | "something nice", "make it two"                                         | `integration/genie.test.ts`, evals 4 and 11                | `src/agent/rules.ts`           | Verified                                            |
+| Explains the impossible and offers alternatives | Counts of what was hidden and why                                       | `integration/genie.test.ts`, evals 3, 10, 12               | `src/agent/rules.ts`           | Verified                                            |
+| Always previews, waits for a yes                | A gate in code, for both engines                                        | `integration/genie.test.ts`, `llm.test.ts`                 | `src/agent/session.ts`         | Verified                                            |
+| Visible tool calls                              | Names, inputs, results and timing                                       | `e2e`                                                      | `web/src/Chat.tsx`             | Verified                                            |
+| No endless loops, recovers from failures        | Caps on steps, calls and time                                           | `integration/llm.test.ts`                                  | `src/agent/genie.ts`, `llm.ts` | Tested                                              |
+| Language-model engine                           | Claude through the official SDK                                         | `integration/llm.test.ts` (scripted model, local stand-in) | `src/agent/llm.ts`             | **Partly verified: never run against a live model** |
 
 ## 5. Guardrails (15 points)
 
@@ -120,8 +120,8 @@ Every requirement in the scoring rubric, where it lives, what proves it, and how
 | ---------------------------------- | -------------------------------------------------------------- | --------------------------------------- | ------------------------------------------------------------------------ |
 | Live order tracking                | `e2e` tracking journey                                         | `src/http/app.ts`, `web/src/Orders.tsx` | Verified                                                                 |
 | "Order my usual" from real history | `integration/genie.test.ts`                                    | `src/agent/rules.ts`                    | Verified                                                                 |
-| Hinglish                           | `unit/nlu.test.ts`                                             | `src/agent/nlu.ts`                      | Tested                                                                   |
+| Hinglish                           | `unit/nlu.test.ts`, `integration/genie.test.ts`                | `src/agent/nlu.ts`                      | Verified in conversations. Common phrases only                           |
 | Voice in and out                   | `e2e` with a stand-in for the browser's speech features        | `web/src/Chat.tsx`                      | Partly verified: not tried with a real microphone                        |
-| Group ordering                     | `integration/groups.test.ts` (12 cases), `e2e` with two people | `src/services/groups.ts`                | Verified                                                                 |
+| Group ordering                     | `integration/groups.test.ts` (13 cases), `e2e` with two people | `src/services/groups.ts`                | Verified                                                                 |
 | Time-of-day suggestions            | `unit/mealtime.test.ts`, `integration/official.test.ts`        | `src/domain/mealtime.ts`                | Tested                                                                   |
 | Weather suggestions                |                                                                |                                         | Not done: there is no weather source, and the brief forbids inventing it |
