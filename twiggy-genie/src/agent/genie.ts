@@ -3,6 +3,8 @@ import type { Config } from '../config.js';
 import { stricterDiet } from '../domain/diet.js';
 import { AppError, notFound } from '../errors.js';
 import type { Log } from '../mcp/server.js';
+import { mealTime } from '../domain/mealtime.js';
+import { cartOwner } from '../services/groups.js';
 import { getProfile } from '../services/auth.js';
 import { runLlm } from './llm.js';
 import { extractLimits, isConfirmation, isDecline, parse, type Parsed } from './nlu.js';
@@ -156,6 +158,7 @@ export class Genie {
           try {
             const context = {
               profile,
+              local_time: mealTime(new Date()).local,
               order_limits: state.limits,
               stage: state.stage,
               last_options: state.options,
@@ -247,8 +250,8 @@ export class Genie {
     const { limits: l } = extractLimits(s.userText);
     const st = s.state.limits;
     const { rows } = await this.pool.query(
-      'SELECT EXISTS (SELECT 1 FROM cart_items i JOIN carts c ON c.id=i.cart_id WHERE c.user_id=$1) AS has',
-      [userId],
+      'SELECT EXISTS (SELECT 1 FROM cart_items i JOIN carts c ON c.id=i.cart_id WHERE c.user_id=$2 AND i.added_by=$1) AS has',
+      [userId, await cartOwner(this.pool, userId)],
     );
     const next: Record<string, unknown> = {};
     // "Add a drink under 100" limits the drink, not the whole order.

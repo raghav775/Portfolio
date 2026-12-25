@@ -4,7 +4,7 @@ import type { Diet } from '../domain/diet.js';
 import type { CartView } from '../services/cart.js';
 import type { OrderView } from '../services/orders.js';
 import type { search } from '../services/catalog.js';
-import { isConfirmation, mentionsCancel, type Parsed } from './nlu.js';
+import { isConfirmation, mentionsCancel, mentionsLeaving, type Parsed } from './nlu.js';
 
 export type Stage =
   | 'IDLE'
@@ -103,7 +103,9 @@ export interface ToolError {
 export type ToolResult<T = Record<string, unknown>> =
   { ok: true; data: T } | { ok: false; error: ToolError };
 
+const GROUP_TOOLS = ['start_group_order', 'join_group_order', 'leave_group_order'];
 const CART_TOOLS = new Set([
+  ...GROUP_TOOLS,
   'add_to_cart',
   'update_cart_item',
   'clear_cart',
@@ -112,6 +114,7 @@ const CART_TOOLS = new Set([
   'view_cart',
 ]);
 const CHANGES_CART = new Set([
+  ...GROUP_TOOLS,
   'add_to_cart',
   'update_cart_item',
   'clear_cart',
@@ -231,6 +234,9 @@ export class Session {
     ) {
       return deny('NEEDS_USER_REQUEST', 'The user did not ask to cancel an order. Ask them first.');
     }
+    // Closing a group throws away other people's choices, so it has to be the user's idea.
+    if (name === 'leave_group_order' && !mentionsLeaving(this.userText))
+      return deny('NEEDS_USER_REQUEST', 'The user did not ask to leave or close the group order.');
     if (name === 'set_order_limits' && Array.isArray(args.allergens)) {
       return {
         args: {

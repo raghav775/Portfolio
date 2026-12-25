@@ -6,6 +6,7 @@ import { haversineKm, normalizeCity, travelMinutes, type Point } from '../domain
 import { isOpenAt, type Hours } from '../domain/hours.js';
 import { deliveryFeePaise, rupees, SERVICE_FEE_PAISE } from '../domain/pricing.js';
 import { AppError, notFound } from '../errors.js';
+import { cartOwner } from './groups.js';
 import { dishIssues, loadPolicy, type GuardedDish, type Issue } from './guard.js';
 
 export interface RestaurantRow {
@@ -211,7 +212,7 @@ async function resolveTerms(db: Db, query: string | undefined) {
 
 export async function search(db: Db, userId: string, f: SearchFilters, now = new Date()) {
   const { policy, city: homeCity } = await loadPolicy(db, userId);
-  const address = await deliveryPoint(db, userId);
+  const address = await deliveryPoint(db, await cartOwner(db, userId));
   let city = address.city ?? homeCity;
   if (f.city) {
     const c = normalizeCity(f.city);
@@ -377,7 +378,7 @@ export async function menu(
 ) {
   const r = await getRestaurant(db, restaurantId);
   const { policy } = await loadPolicy(db, userId);
-  const km = distanceKm(r, await deliveryPoint(db, userId));
+  const km = distanceKm(r, await deliveryPoint(db, await cartOwner(db, userId)));
   const travel = travelMinutes(km);
   const diet = stricterDiet(policy.diet, f.diet);
   const { rows } = await db.query<DishRow>(

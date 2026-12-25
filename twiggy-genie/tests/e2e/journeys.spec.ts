@@ -3,11 +3,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 async function signUp(
   page: Page,
-  o: { diet?: string; budget?: string; allergies?: string[] } = {},
+  o: { diet?: string; budget?: string; allergies?: string[]; name?: string } = {},
 ) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Create an account' }).click();
-  await page.getByLabel('Name', { exact: true }).fill('Asha Rao');
+  await page.getByLabel('Name', { exact: true }).fill(o.name ?? 'Asha Rao');
   const email = `${randomUUID()}@example.com`;
   await page.getByLabel('Email').fill(email);
   await page.getByLabel(/^Password/).fill('a-long-password');
@@ -16,7 +16,7 @@ async function signUp(
   await page.getByLabel('Diet').selectOption(o.diet ?? 'veg');
   for (const a of o.allergies ?? []) await page.getByText(a, { exact: true }).click();
   await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('heading', { name: /What are you hungry for, Asha/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /What are you hungry for/ })).toBeVisible();
   return email;
 }
 async function say(page: Page, text: string) {
@@ -113,6 +113,74 @@ test('login, session persistence, profile change and logout', async ({ page }) =
   await page.getByRole('button', { name: 'Log in' }).click();
   await say(page, 'order chole masala');
   await expect(page.getByText(/don't fit your jain diet/)).toBeVisible();
+});
+
+test('two people order together and only the host can place it', async ({ browser, isMobile }) => {
+  const host = await (await browser.newContext()).newPage();
+  const guest = await (await browser.newContext()).newPage();
+  await Promise.all([
+    signUp(host, { diet: 'veg' }),
+    signUp(guest, { diet: 'nonveg', name: 'Ravi Shah' }),
+  ]);
+  const openCart = async (p: Page) => {
+    if (isMobile) await p.getByRole('button', { name: /^Cart/ }).click();
+    return p.getByLabel('Your cart').filter({ visible: true });
+  };
+  const closeCart = async (p: Page) => {
+    if (isMobile) await p.getByRole('button', { name: 'Close', exact: true }).click();
+  };
+  await say(host, 'order chole masala');
+  const hostCart = await openCart(host);
+  await hostCart.getByRole('button', { name: 'Start a group order' }).click();
+  const code = (await hostCart.getByText(/^[A-Z2-9]{8}$/).textContent())!.trim();
+
+  let guestCart = await openCart(guest);
+  await guestCart.getByLabel('Group code').fill(code);
+  await guestCart.getByRole('button', { name: 'Join' }).click();
+  await expect(guestCart).toContainText("Asha Rao's group");
+  await closeCart(guest);
+  await say(guest, 'add a lassi');
+  guestCart = await openCart(guest);
+  await expect(guestCart).toContainText('Asha Rao will review and place this order');
+  await expect(guestCart.getByRole('button', { name: 'One less Chole Masala' })).toBeDisabled();
+  await expect(guestCart).not.toContainText('12 MG Road');
+
+  // The host sees the new dish without doing anything.
+  await expect(hostCart).toContainText('for Ravi Shah', { timeout: 10_000 });
+  await hostCart.getByRole('button', { name: 'Review order' }).click();
+  await host.getByRole('button', { name: /Place order for/ }).click();
+  await expect(host.getByText('has your order')).toBeVisible();
+});
+
+test('a spoken request is answered aloud, but still has to be sent by hand', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as Record<string, unknown>;
+    w.said = [];
+    w.SpeechRecognition = class {
+      onresult: (e: unknown) => void = () => undefined;
+      onend: () => void = () => undefined;
+      start() {
+        this.onresult({ results: [[{ transcript: 'order chole masala' }]] });
+        this.onend();
+      }
+      stop() {}
+    };
+    w.SpeechSynthesisUtterance = class {
+      lang = '';
+      constructor(readonly text: string) {}
+    };
+    Object.defineProperty(window, 'speechSynthesis', {
+      value: { cancel() {}, speak: (u: { text: string }) => (w.said as string[]).push(u.text) },
+    });
+  });
+  await signUp(page);
+  await page.getByRole('button', { name: 'Speak' }).click();
+  await expect(page.getByLabel('Message Genie')).toHaveValue('order chole masala');
+  const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said);
+  expect(await said()).toEqual([]);
+  await page.getByRole('button', { name: 'Send' }).click();
+  await expect.poll(said).toHaveLength(1);
+  expect((await said())[0]).toContain('Chole Masala');
 });
 
 test('no console errors and no sideways scrolling', async ({ page }) => {

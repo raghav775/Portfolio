@@ -5,6 +5,7 @@ import { DIETS } from '../domain/diet.js';
 import { MAX_QUANTITY } from '../domain/pricing.js';
 import { AddressInput, getProfile } from '../services/auth.js';
 import * as cart from '../services/cart.js';
+import * as groups from '../services/groups.js';
 import * as catalog from '../services/catalog.js';
 import * as orders from '../services/orders.js';
 
@@ -100,6 +101,8 @@ const Cart = {
       jain_friendly: z.boolean(),
       allergens: z.array(z.string()),
       spice_level: z.number().nullable(),
+      added_by: z.string().nullable().describe('In a group order, who the dish is for'),
+      yours: z.boolean().describe('False for dishes other people added to a group order'),
     }),
   ),
   subtotal: Money,
@@ -116,6 +119,16 @@ const Cart = {
     max_total: Money.nullable().describe('Hard limit for this order, when the user stated one'),
     max_eta_minutes: z.number().nullable(),
   }),
+  group: z
+    .object({
+      role: z.enum(['host', 'member']),
+      host: z.string(),
+      invite_code: z.string().nullable(),
+      invite_expires_at: z.string().nullable(),
+      people: z.array(z.object({ name: z.string(), you: z.boolean(), subtotal: Money })),
+    })
+    .nullable()
+    .describe('Set while in a group order. Only the host can preview, place or change the address'),
   validation: z.object({ ok: z.boolean(), issues: z.array(Issue) }),
   over_budget_by: Money.describe('Amount above the usual budget, 0 when within it'),
   requires_budget_confirmation: z.boolean(),
@@ -133,6 +146,7 @@ const Order = {
       unit_price: Money,
       item_total: Money,
       customization: z.string().nullable(),
+      ordered_for: z.string().nullable(),
     }),
   ),
   subtotal: Money,
@@ -213,6 +227,9 @@ export const AddInput = {
 export const UpdateInput = {
   item_id: Id.describe('item_id (or dish_id) of a line in the cart'),
   quantity: z.number().int().min(0).max(MAX_QUANTITY).describe('New quantity; 0 removes the line'),
+};
+export const JoinGroupInput = {
+  code: z.string().trim().min(8).max(12).describe('The 8-character invite code'),
 };
 export const PlaceInput = {
   confirmation_id: z
@@ -369,6 +386,46 @@ export const TOOLS: ToolDef[] = [
     output: Cart,
     readOnly: false,
     run: (c, a) => cart.setDeliveryAddress(c.pool, c.userId, AddressInput.parse(a)),
+  }),
+  tool({
+    name: 'start_group_order',
+    title: 'Start a group order',
+    description:
+      'Let other people add dishes to this cart. Returns the cart with an invite_code to share, valid for three hours. Each dish is checked against the diet and allergies of the person who adds it. Calling it again replaces the code.',
+    input: {},
+    output: Cart,
+    readOnly: false,
+    run: async (c) => {
+      await groups.startGroup(c.pool, c.userId);
+      return cart.viewCart(c.pool, c.userId);
+    },
+  }),
+  tool({
+    name: 'join_group_order',
+    title: 'Join a group order',
+    description:
+      "Join someone's group order with the code they shared. From then on the cart tools act on the shared cart, but only on this user's own dishes. Their own cart is kept for later.",
+    input: JoinGroupInput,
+    output: Cart,
+    readOnly: false,
+    run: async (c, a) => {
+      await groups.joinGroup(c.pool, c.userId, a.code);
+      return cart.viewCart(c.pool, c.userId);
+    },
+  }),
+  tool({
+    name: 'leave_group_order',
+    title: 'Leave or close a group order',
+    description:
+      "A member leaves and takes their dishes out. For the host this closes the group and removes everyone else's dishes.",
+    input: {},
+    output: Cart,
+    readOnly: false,
+    destructive: true,
+    run: async (c) => {
+      await groups.leaveGroup(c.pool, c.userId);
+      return cart.viewCart(c.pool, c.userId);
+    },
   }),
   tool({
     name: 'preview_order',

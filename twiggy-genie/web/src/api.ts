@@ -11,8 +11,17 @@ export interface CartItem {
   item_total: number;
   customization: string | null;
   diet: string;
+  added_by: string | null;
+  yours: boolean;
+}
+export interface Group {
+  role: 'host' | 'member';
+  host: string;
+  invite_code: string | null;
+  people: { name: string; you: boolean; subtotal: number }[];
 }
 export interface Cart {
+  group: Group | null;
   restaurant: { restaurant_id: string; name: string } | null;
   items: CartItem[];
   subtotal: number;

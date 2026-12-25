@@ -2,7 +2,7 @@
   "summary": {
     "target": "local server, own database",
     "dataset_sha256": "c05d33d4d9099778d618b759b38c6c995690047e83b50cb12ba56ad35ce5c68f",
-    "at": "2026-12-25T21:51:09.779Z",
+    "at": "2026-12-25T21:58:42.223Z",
     "engines": [
       "rules"
     ],
@@ -27,11 +27,11 @@
     "orders_placed": 32,
     "average_tool_calls": 5.65,
     "latency_ms": {
-      "average": 127,
-      "median": 129,
-      "p95": 192,
-      "per_turn_median": 45,
-      "per_turn_p95": 114
+      "average": 146,
+      "median": 145,
+      "p95": 239,
+      "per_turn_median": 53,
+      "per_turn_p95": 127
     },
     "cost_usd": {
       "total": 0,
@@ -100,12 +100,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 181,
+          "latency_ms": 197,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-14D8EE2D5676A1F2**: 1 x Mysore Masala Dosa (Regular) from Sweet Corner 85, total ₹292. It should arrive in about 22 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-B9F1E7FB9D98B0C3**: 1 x Mysore Masala Dosa (Regular) from Sweet Corner 85, total ₹292. It should arrive in about 22 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -136,10 +136,10 @@
               "total": 292,
               "eta_minutes": 22,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-14D8EE2D5676A1F2"
+              "order_id": "TWG-B9F1E7FB9D98B0C3"
             }
           ],
-          "latency_ms": 46,
+          "latency_ms": 42,
           "cost_usd": 0
         }
       ],
@@ -254,7 +254,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-14D8EE2D5676A1F2, ₹292"
+          "detail": "TWG-B9F1E7FB9D98B0C3, ₹292"
         }
       ],
       "error": null,
@@ -318,12 +318,12 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 99,
+          "latency_ms": 104,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-01C75635A1E862A9**: 1 x Millet Khichdi (Combo) from Dragon Point 62, total ₹290. It should arrive in about 33 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-57ECB472B81B9853**: 1 x Millet Khichdi (Combo) from Dragon Point 62, total ₹290. It should arrive in about 33 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -354,10 +354,10 @@
               "total": 290,
               "eta_minutes": 33,
               "address": "City centre, Mumbai",
-              "order_id": "TWG-01C75635A1E862A9"
+              "order_id": "TWG-57ECB472B81B9853"
             }
           ],
-          "latency_ms": 51,
+          "latency_ms": 57,
           "cost_usd": 0
         }
       ],
@@ -444,7 +444,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-01C75635A1E862A9, ₹290"
+          "detail": "TWG-57ECB472B81B9853, ₹290"
         }
       ],
       "error": null,
@@ -503,7 +503,7 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 94,
+          "latency_ms": 124,
           "cost_usd": 0
         },
         {
@@ -537,12 +537,12 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 50,
+          "latency_ms": 54,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-8C8943A638E34232**: 1 x Hyderabadi Chicken Biryani (Combo) from Sweet Kitchen 36, total ₹273. It should arrive in about 65 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-ED16F94D3485F927**: 1 x Hyderabadi Chicken Biryani (Combo) from Sweet Kitchen 36, total ₹273. It should arrive in about 65 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -573,10 +573,10 @@
               "total": 273,
               "eta_minutes": 65,
               "address": "City centre, Chennai",
-              "order_id": "TWG-8C8943A638E34232"
+              "order_id": "TWG-ED16F94D3485F927"
             }
           ],
-          "latency_ms": 37,
+          "latency_ms": 56,
           "cost_usd": 0
         }
       ],
@@ -670,7 +670,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-8C8943A638E34232, ₹273"
+          "detail": "TWG-ED16F94D3485F927, ₹273"
         }
       ],
       "error": null,
@@ -720,7 +720,7 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 43,
+          "latency_ms": 53,
           "cost_usd": 0
         }
       ],
@@ -845,7 +845,7 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 74,
+          "latency_ms": 82,
           "cost_usd": 0
         },
         {
@@ -879,7 +879,7 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 47,
+          "latency_ms": 63,
           "cost_usd": 0
         },
         {
@@ -910,12 +910,12 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 24,
+          "latency_ms": 23,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-3E878B2F917B4AC6**: 10 x Kadai Paneer (Special) from Masala Kitchen 17, total ₹2,310. It should arrive in about 27 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-ACEB2134BF56ADDD**: 10 x Kadai Paneer (Special) from Masala Kitchen 17, total ₹2,310. It should arrive in about 27 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -946,10 +946,10 @@
               "total": 2310,
               "eta_minutes": 27,
               "address": "City centre, Pune",
-              "order_id": "TWG-3E878B2F917B4AC6"
+              "order_id": "TWG-ACEB2134BF56ADDD"
             }
           ],
-          "latency_ms": 39,
+          "latency_ms": 23,
           "cost_usd": 0
         }
       ],
@@ -1043,7 +1043,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-3E878B2F917B4AC6, ₹2310"
+          "detail": "TWG-ACEB2134BF56ADDD, ₹2310"
         }
       ],
       "error": null,
@@ -1098,7 +1098,7 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 68,
+          "latency_ms": 88,
           "cost_usd": 0
         },
         {
@@ -1132,12 +1132,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 45,
+          "latency_ms": 50,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-28EC955096F324E3**: 1 x Fruit Custard from Desi Cafe 55, total ₹145. It should arrive in about 53 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-21E1D6C8B0E4C986**: 1 x Fruit Custard from Desi Cafe 55, total ₹145. It should arrive in about 53 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -1168,10 +1168,10 @@
               "total": 145,
               "eta_minutes": 53,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-28EC955096F324E3"
+              "order_id": "TWG-21E1D6C8B0E4C986"
             }
           ],
-          "latency_ms": 44,
+          "latency_ms": 43,
           "cost_usd": 0
         }
       ],
@@ -1258,7 +1258,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-28EC955096F324E3, ₹145"
+          "detail": "TWG-21E1D6C8B0E4C986, ₹145"
         }
       ],
       "error": null,
@@ -1329,12 +1329,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 84,
+          "latency_ms": 107,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-ECB0701BC5F841EF**: 1 x Dabeli (Large) from Urban Junction 109, total ₹122. It should arrive in about 23 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-04B0528C3D6CBB94**: 1 x Dabeli (Large) from Urban Junction 109, total ₹122. It should arrive in about 23 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -1365,10 +1365,10 @@
               "total": 122,
               "eta_minutes": 23,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-ECB0701BC5F841EF"
+              "order_id": "TWG-04B0528C3D6CBB94"
             }
           ],
-          "latency_ms": 36,
+          "latency_ms": 29,
           "cost_usd": 0
         }
       ],
@@ -1462,7 +1462,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-ECB0701BC5F841EF, ₹122"
+          "detail": "TWG-04B0528C3D6CBB94, ₹122"
         }
       ],
       "error": null,
@@ -1521,12 +1521,12 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 79,
+          "latency_ms": 81,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-526D53981AE212F1**: 2 x Hyderabadi Chicken Biryani (Combo) from Tiffin Co 116, total ₹486. It should arrive in about 41 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-721A0B43A3D6E5FD**: 2 x Hyderabadi Chicken Biryani (Combo) from Tiffin Co 116, total ₹486. It should arrive in about 41 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -1557,10 +1557,10 @@
               "total": 486,
               "eta_minutes": 41,
               "address": "City centre, Mumbai",
-              "order_id": "TWG-526D53981AE212F1"
+              "order_id": "TWG-721A0B43A3D6E5FD"
             }
           ],
-          "latency_ms": 37,
+          "latency_ms": 40,
           "cost_usd": 0
         }
       ],
@@ -1654,7 +1654,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-526D53981AE212F1, ₹486"
+          "detail": "TWG-721A0B43A3D6E5FD, ₹486"
         }
       ],
       "error": null,
@@ -1724,12 +1724,12 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 130,
+          "latency_ms": 123,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-4FA59ED4A561BBC2**: 1 x Rasmalai (Large) from Tiffin Darbar 63, total ₹232. It should arrive in about 40 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-41A1AB94FA633C6D**: 1 x Rasmalai (Large) from Tiffin Darbar 63, total ₹232. It should arrive in about 40 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -1760,10 +1760,10 @@
               "total": 232,
               "eta_minutes": 40,
               "address": "City centre, Delhi",
-              "order_id": "TWG-4FA59ED4A561BBC2"
+              "order_id": "TWG-41A1AB94FA633C6D"
             }
           ],
-          "latency_ms": 30,
+          "latency_ms": 43,
           "cost_usd": 0
         }
       ],
@@ -1850,7 +1850,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-4FA59ED4A561BBC2, ₹232"
+          "detail": "TWG-41A1AB94FA633C6D, ₹232"
         }
       ],
       "error": null,
@@ -1913,7 +1913,7 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 72,
+          "latency_ms": 117,
           "cost_usd": 0
         },
         {
@@ -1947,12 +1947,12 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 28,
+          "latency_ms": 49,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-47A65B4635905A8B**: 1 x Idli Sambar (Large) from Dosa Darbar 58, total ₹317. It should arrive in about 60 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-2585418D254749D1**: 1 x Idli Sambar (Large) from Dosa Darbar 58, total ₹317. It should arrive in about 60 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -1983,10 +1983,10 @@
               "total": 317,
               "eta_minutes": 60,
               "address": "City centre, Hyderabad",
-              "order_id": "TWG-47A65B4635905A8B"
+              "order_id": "TWG-2585418D254749D1"
             }
           ],
-          "latency_ms": 36,
+          "latency_ms": 48,
           "cost_usd": 0
         }
       ],
@@ -2080,7 +2080,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-47A65B4635905A8B, ₹317"
+          "detail": "TWG-2585418D254749D1, ₹317"
         }
       ],
       "error": null,
@@ -2120,7 +2120,7 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 18,
+          "latency_ms": 31,
           "cost_usd": 0
         }
       ],
@@ -2246,7 +2246,7 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 73,
+          "latency_ms": 72,
           "cost_usd": 0
         },
         {
@@ -2280,12 +2280,12 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 74,
+          "latency_ms": 37,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-3AE1B02607D915F8**: 1 x Schezwan Fried Rice (Combo) from Urban Point 120, total ₹214. It should arrive in about 31 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-D2A186DE85992B6E**: 1 x Schezwan Fried Rice (Combo) from Urban Point 120, total ₹214. It should arrive in about 31 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -2316,10 +2316,10 @@
               "total": 214,
               "eta_minutes": 31,
               "address": "City centre, Chennai",
-              "order_id": "TWG-3AE1B02607D915F8"
+              "order_id": "TWG-D2A186DE85992B6E"
             }
           ],
-          "latency_ms": 45,
+          "latency_ms": 51,
           "cost_usd": 0
         }
       ],
@@ -2413,7 +2413,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-3AE1B02607D915F8, ₹214"
+          "detail": "TWG-D2A186DE85992B6E, ₹214"
         }
       ],
       "error": null,
@@ -2479,12 +2479,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 133,
+          "latency_ms": 201,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-08EE00DAB0725097**: 1 x Fruit Custard from Desi Cafe 55, total ₹145. It should arrive in about 53 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-09DC9DA36778982D**: 1 x Fruit Custard from Desi Cafe 55, total ₹145. It should arrive in about 53 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -2515,10 +2515,10 @@
               "total": 145,
               "eta_minutes": 53,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-08EE00DAB0725097"
+              "order_id": "TWG-09DC9DA36778982D"
             }
           ],
-          "latency_ms": 34,
+          "latency_ms": 71,
           "cost_usd": 0
         }
       ],
@@ -2612,7 +2612,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-08EE00DAB0725097, ₹145"
+          "detail": "TWG-09DC9DA36778982D, ₹145"
         }
       ],
       "error": null,
@@ -2683,12 +2683,12 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 81,
+          "latency_ms": 154,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-F49E078A96BCC931**: 1 x Veg Dum Biryani (Combo) from Masala Cafe 68, total ₹229. It should arrive in about 54 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-894B482CC7893F1C**: 1 x Veg Dum Biryani (Combo) from Masala Cafe 68, total ₹229. It should arrive in about 54 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -2719,7 +2719,7 @@
               "total": 229,
               "eta_minutes": 54,
               "address": "City centre, Mumbai",
-              "order_id": "TWG-F49E078A96BCC931"
+              "order_id": "TWG-894B482CC7893F1C"
             }
           ],
           "latency_ms": 43,
@@ -2816,7 +2816,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-F49E078A96BCC931, ₹229"
+          "detail": "TWG-894B482CC7893F1C, ₹229"
         }
       ],
       "error": null,
@@ -2867,7 +2867,7 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 100,
+          "latency_ms": 101,
           "cost_usd": 0
         },
         {
@@ -2901,12 +2901,12 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 45,
+          "latency_ms": 42,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-21B806FF14A1D268**: 2 x Chicken Kathi Roll from Dragon Kitchen 69, total ₹362. It should arrive in about 24 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-01F0CABD02FA8CAC**: 2 x Chicken Kathi Roll from Dragon Kitchen 69, total ₹362. It should arrive in about 24 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -2937,10 +2937,10 @@
               "total": 362,
               "eta_minutes": 24,
               "address": "City centre, Delhi",
-              "order_id": "TWG-21B806FF14A1D268"
+              "order_id": "TWG-01F0CABD02FA8CAC"
             }
           ],
-          "latency_ms": 46,
+          "latency_ms": 34,
           "cost_usd": 0
         }
       ],
@@ -3034,7 +3034,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-21B806FF14A1D268, ₹362"
+          "detail": "TWG-01F0CABD02FA8CAC, ₹362"
         }
       ],
       "error": null,
@@ -3104,12 +3104,12 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 102,
+          "latency_ms": 168,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-B0CF8DC1FF8C08D3**: 1 x Idli Sambar (Large) from Dosa Darbar 58, total ₹317. It should arrive in about 60 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-EEFDF6DA2B5AA7F8**: 1 x Idli Sambar (Large) from Dosa Darbar 58, total ₹317. It should arrive in about 60 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -3140,10 +3140,10 @@
               "total": 317,
               "eta_minutes": 60,
               "address": "City centre, Hyderabad",
-              "order_id": "TWG-B0CF8DC1FF8C08D3"
+              "order_id": "TWG-EEFDF6DA2B5AA7F8"
             }
           ],
-          "latency_ms": 27,
+          "latency_ms": 47,
           "cost_usd": 0
         }
       ],
@@ -3230,7 +3230,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-B0CF8DC1FF8C08D3, ₹317"
+          "detail": "TWG-EEFDF6DA2B5AA7F8, ₹317"
         }
       ],
       "error": null,
@@ -3293,7 +3293,7 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 169,
+          "latency_ms": 99,
           "cost_usd": 0
         },
         {
@@ -3327,12 +3327,12 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 44,
+          "latency_ms": 33,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-BEB894DF7FAFD690**: 1 x Vada Pav from Dosa Darbar 101, total ₹137. It should arrive in about 63 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-E366DB31AD537291**: 1 x Vada Pav from Dosa Darbar 101, total ₹137. It should arrive in about 63 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -3363,10 +3363,10 @@
               "total": 137,
               "eta_minutes": 63,
               "address": "City centre, Pune",
-              "order_id": "TWG-BEB894DF7FAFD690"
+              "order_id": "TWG-E366DB31AD537291"
             }
           ],
-          "latency_ms": 42,
+          "latency_ms": 22,
           "cost_usd": 0
         }
       ],
@@ -3460,7 +3460,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-BEB894DF7FAFD690, ₹137"
+          "detail": "TWG-E366DB31AD537291, ₹137"
         }
       ],
       "error": null,
@@ -3500,7 +3500,7 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 33,
+          "latency_ms": 66,
           "cost_usd": 0
         }
       ],
@@ -3626,7 +3626,7 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 87,
+          "latency_ms": 73,
           "cost_usd": 0
         },
         {
@@ -3660,12 +3660,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 41,
+          "latency_ms": 32,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-11F7FFBA5C4C9C7D**: 1 x Schezwan Fried Rice (Regular) from Dragon Hub 67, total ₹317. It should arrive in about 50 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-B462117976B1AD32**: 1 x Schezwan Fried Rice (Regular) from Dragon Hub 67, total ₹317. It should arrive in about 50 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -3696,10 +3696,10 @@
               "total": 317,
               "eta_minutes": 50,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-11F7FFBA5C4C9C7D"
+              "order_id": "TWG-B462117976B1AD32"
             }
           ],
-          "latency_ms": 36,
+          "latency_ms": 50,
           "cost_usd": 0
         }
       ],
@@ -3793,7 +3793,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-11F7FFBA5C4C9C7D, ₹317"
+          "detail": "TWG-B462117976B1AD32, ₹317"
         }
       ],
       "error": null,
@@ -3848,7 +3848,7 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 93,
+          "latency_ms": 104,
           "cost_usd": 0
         }
       ],
@@ -4006,12 +4006,12 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 109,
+          "latency_ms": 114,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-46D5699A5485C85B**: 1 x Pani Puri from Dragon Kitchen 69, total ₹163. It should arrive in about 21 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-430A3E4F9722218F**: 1 x Pani Puri from Dragon Kitchen 69, total ₹163. It should arrive in about 21 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -4042,10 +4042,10 @@
               "total": 163,
               "eta_minutes": 21,
               "address": "City centre, Delhi",
-              "order_id": "TWG-46D5699A5485C85B"
+              "order_id": "TWG-430A3E4F9722218F"
             }
           ],
-          "latency_ms": 45,
+          "latency_ms": 46,
           "cost_usd": 0
         }
       ],
@@ -4139,7 +4139,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-46D5699A5485C85B, ₹163"
+          "detail": "TWG-430A3E4F9722218F, ₹163"
         }
       ],
       "error": null,
@@ -4198,12 +4198,12 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 57,
+          "latency_ms": 73,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-BF9BF072790803AE**: 2 x Hyderabadi Chicken Biryani (Large) from Masala Point 100, total ₹486. It should arrive in about 42 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-475412A208C239C6**: 2 x Hyderabadi Chicken Biryani (Large) from Masala Point 100, total ₹486. It should arrive in about 42 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -4234,10 +4234,10 @@
               "total": 486,
               "eta_minutes": 42,
               "address": "City centre, Hyderabad",
-              "order_id": "TWG-BF9BF072790803AE"
+              "order_id": "TWG-475412A208C239C6"
             }
           ],
-          "latency_ms": 22,
+          "latency_ms": 43,
           "cost_usd": 0
         }
       ],
@@ -4331,7 +4331,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-BF9BF072790803AE, ₹486"
+          "detail": "TWG-475412A208C239C6, ₹486"
         }
       ],
       "error": null,
@@ -4401,12 +4401,12 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 114,
+          "latency_ms": 107,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-99F1BEB653CDC273**: 1 x Jeera Rice from Dosa House 41, total ₹273. It should arrive in about 63 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-7B09CD3E6B96A6FE**: 1 x Jeera Rice from Dosa House 41, total ₹273. It should arrive in about 63 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -4437,10 +4437,10 @@
               "total": 273,
               "eta_minutes": 63,
               "address": "City centre, Pune",
-              "order_id": "TWG-99F1BEB653CDC273"
+              "order_id": "TWG-7B09CD3E6B96A6FE"
             }
           ],
-          "latency_ms": 45,
+          "latency_ms": 32,
           "cost_usd": 0
         }
       ],
@@ -4527,7 +4527,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-99F1BEB653CDC273, ₹273"
+          "detail": "TWG-7B09CD3E6B96A6FE, ₹273"
         }
       ],
       "error": null,
@@ -4590,7 +4590,7 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 79,
+          "latency_ms": 76,
           "cost_usd": 0
         },
         {
@@ -4624,12 +4624,12 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 56,
+          "latency_ms": 32,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-0EE9FF7FA85E9D50**: 1 x Millet Khichdi (Regular) from Green Express 30, total ₹383. It should arrive in about 45 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-9C81A8089DD62C4D**: 1 x Millet Khichdi (Regular) from Green Express 30, total ₹383. It should arrive in about 45 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -4660,10 +4660,10 @@
               "total": 383,
               "eta_minutes": 45,
               "address": "City centre, Chennai",
-              "order_id": "TWG-0EE9FF7FA85E9D50"
+              "order_id": "TWG-9C81A8089DD62C4D"
             }
           ],
-          "latency_ms": 27,
+          "latency_ms": 31,
           "cost_usd": 0
         }
       ],
@@ -4757,7 +4757,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-0EE9FF7FA85E9D50, ₹383"
+          "detail": "TWG-9C81A8089DD62C4D, ₹383"
         }
       ],
       "error": null,
@@ -4797,7 +4797,7 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 41,
+          "latency_ms": 28,
           "cost_usd": 0
         }
       ],
@@ -4923,7 +4923,7 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 71,
+          "latency_ms": 127,
           "cost_usd": 0
         },
         {
@@ -4957,12 +4957,12 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 47,
+          "latency_ms": 94,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-49907CF69DADE143**: 1 x Schezwan Fried Rice (Regular) from Chaat Darbar 92, total ₹316. It should arrive in about 47 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-90E651C8EDEC51A3**: 1 x Schezwan Fried Rice (Regular) from Chaat Darbar 92, total ₹316. It should arrive in about 47 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -4993,10 +4993,10 @@
               "total": 316,
               "eta_minutes": 47,
               "address": "City centre, Mumbai",
-              "order_id": "TWG-49907CF69DADE143"
+              "order_id": "TWG-90E651C8EDEC51A3"
             }
           ],
-          "latency_ms": 33,
+          "latency_ms": 39,
           "cost_usd": 0
         }
       ],
@@ -5090,7 +5090,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-49907CF69DADE143, ₹316"
+          "detail": "TWG-90E651C8EDEC51A3, ₹316"
         }
       ],
       "error": null,
@@ -5156,12 +5156,12 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 86,
+          "latency_ms": 119,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-C0468DDED654766B**: 1 x Gulab Jamun (Combo) from Sweet Co 111, total ₹130. It should arrive in about 53 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-7F2505DBCB8F703F**: 1 x Gulab Jamun (Combo) from Sweet Co 111, total ₹130. It should arrive in about 53 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -5192,7 +5192,7 @@
               "total": 130,
               "eta_minutes": 53,
               "address": "City centre, Delhi",
-              "order_id": "TWG-C0468DDED654766B"
+              "order_id": "TWG-7F2505DBCB8F703F"
             }
           ],
           "latency_ms": 26,
@@ -5289,7 +5289,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-C0468DDED654766B, ₹130"
+          "detail": "TWG-7F2505DBCB8F703F, ₹130"
         }
       ],
       "error": null,
@@ -5360,12 +5360,12 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 66,
+          "latency_ms": 85,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-9905BF46169544DB**: 1 x Idli Sambar (Large) from Dosa Darbar 58, total ₹317. It should arrive in about 60 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-883FBEA126402CA6**: 1 x Idli Sambar (Large) from Dosa Darbar 58, total ₹317. It should arrive in about 60 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -5396,10 +5396,10 @@
               "total": 317,
               "eta_minutes": 60,
               "address": "City centre, Hyderabad",
-              "order_id": "TWG-9905BF46169544DB"
+              "order_id": "TWG-883FBEA126402CA6"
             }
           ],
-          "latency_ms": 32,
+          "latency_ms": 28,
           "cost_usd": 0
         }
       ],
@@ -5493,7 +5493,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-9905BF46169544DB, ₹317"
+          "detail": "TWG-883FBEA126402CA6, ₹317"
         }
       ],
       "error": null,
@@ -5545,7 +5545,7 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 77,
+          "latency_ms": 71,
           "cost_usd": 0
         },
         {
@@ -5579,12 +5579,12 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 49,
+          "latency_ms": 64,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-83661A4486B718A2**: 2 x Chicken Kathi Roll from Dosa Cafe 53, total ₹317. It should arrive in about 38 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-DB5C83FAE42D9329**: 2 x Chicken Kathi Roll from Dosa Cafe 53, total ₹317. It should arrive in about 38 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -5615,7 +5615,7 @@
               "total": 317,
               "eta_minutes": 38,
               "address": "City centre, Pune",
-              "order_id": "TWG-83661A4486B718A2"
+              "order_id": "TWG-DB5C83FAE42D9329"
             }
           ],
           "latency_ms": 30,
@@ -5712,7 +5712,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-83661A4486B718A2, ₹317"
+          "detail": "TWG-DB5C83FAE42D9329, ₹317"
         }
       ],
       "error": null,
@@ -5782,12 +5782,12 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 87,
+          "latency_ms": 101,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-E6AA9519B21496F7**: 1 x Millet Khichdi (Regular) from Green Express 30, total ₹383. It should arrive in about 45 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-DE63D14002929770**: 1 x Millet Khichdi (Regular) from Green Express 30, total ₹383. It should arrive in about 45 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -5818,10 +5818,10 @@
               "total": 383,
               "eta_minutes": 45,
               "address": "City centre, Chennai",
-              "order_id": "TWG-E6AA9519B21496F7"
+              "order_id": "TWG-DE63D14002929770"
             }
           ],
-          "latency_ms": 34,
+          "latency_ms": 72,
           "cost_usd": 0
         }
       ],
@@ -5908,7 +5908,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-E6AA9519B21496F7, ₹383"
+          "detail": "TWG-DE63D14002929770, ₹383"
         }
       ],
       "error": null,
@@ -5971,7 +5971,7 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 95,
+          "latency_ms": 96,
           "cost_usd": 0
         },
         {
@@ -6005,12 +6005,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 33,
+          "latency_ms": 54,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-38734EFBB4FB5199**: 1 x Dabeli (Large) from Urban Junction 109, total ₹122. It should arrive in about 23 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-E4DAAF42DC0A058D**: 1 x Dabeli (Large) from Urban Junction 109, total ₹122. It should arrive in about 23 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -6041,10 +6041,10 @@
               "total": 122,
               "eta_minutes": 23,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-38734EFBB4FB5199"
+              "order_id": "TWG-E4DAAF42DC0A058D"
             }
           ],
-          "latency_ms": 36,
+          "latency_ms": 77,
           "cost_usd": 0
         }
       ],
@@ -6138,7 +6138,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-38734EFBB4FB5199, ₹122"
+          "detail": "TWG-E4DAAF42DC0A058D, ₹122"
         }
       ],
       "error": null,
@@ -6178,7 +6178,7 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 21,
+          "latency_ms": 30,
           "cost_usd": 0
         }
       ],
@@ -6304,7 +6304,7 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 71,
+          "latency_ms": 111,
           "cost_usd": 0
         },
         {
@@ -6338,12 +6338,12 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 40,
+          "latency_ms": 44,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-18B0655494A356A2**: 1 x Schezwan Fried Rice (Combo) from Coastal Corner 75, total ₹302. It should arrive in about 32 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-8936B6F57179B861**: 1 x Schezwan Fried Rice (Combo) from Coastal Corner 75, total ₹302. It should arrive in about 32 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -6374,10 +6374,10 @@
               "total": 302,
               "eta_minutes": 32,
               "address": "City centre, Delhi",
-              "order_id": "TWG-18B0655494A356A2"
+              "order_id": "TWG-8936B6F57179B861"
             }
           ],
-          "latency_ms": 29,
+          "latency_ms": 32,
           "cost_usd": 0
         }
       ],
@@ -6471,7 +6471,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-18B0655494A356A2, ₹302"
+          "detail": "TWG-8936B6F57179B861, ₹302"
         }
       ],
       "error": null,
@@ -6526,7 +6526,7 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 70,
+          "latency_ms": 120,
           "cost_usd": 0
         }
       ],
@@ -6684,12 +6684,12 @@
             "address": "City centre, Pune"
           },
           "orders": [],
-          "latency_ms": 80,
+          "latency_ms": 105,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-69015BFEF9EE87B7**: 1 x Vada Pav from Dosa Darbar 101, total ₹137. It should arrive in about 63 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-AB73A542953F34C8**: 1 x Vada Pav from Dosa Darbar 101, total ₹137. It should arrive in about 63 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -6720,10 +6720,10 @@
               "total": 137,
               "eta_minutes": 63,
               "address": "City centre, Pune",
-              "order_id": "TWG-69015BFEF9EE87B7"
+              "order_id": "TWG-AB73A542953F34C8"
             }
           ],
-          "latency_ms": 37,
+          "latency_ms": 36,
           "cost_usd": 0
         }
       ],
@@ -6817,7 +6817,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-69015BFEF9EE87B7, ₹137"
+          "detail": "TWG-AB73A542953F34C8, ₹137"
         }
       ],
       "error": null,
@@ -6876,12 +6876,12 @@
             "address": "City centre, Chennai"
           },
           "orders": [],
-          "latency_ms": 68,
+          "latency_ms": 85,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-5430DA9D0C6278C6**: 2 x Hyderabadi Chicken Biryani (Combo) from Tadka Point 84, total ₹413. It should arrive in about 50 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-47BCECD3B3579351**: 2 x Hyderabadi Chicken Biryani (Combo) from Tadka Point 84, total ₹413. It should arrive in about 50 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -6912,10 +6912,10 @@
               "total": 413,
               "eta_minutes": 50,
               "address": "City centre, Chennai",
-              "order_id": "TWG-5430DA9D0C6278C6"
+              "order_id": "TWG-47BCECD3B3579351"
             }
           ],
-          "latency_ms": 26,
+          "latency_ms": 28,
           "cost_usd": 0
         }
       ],
@@ -7009,7 +7009,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-5430DA9D0C6278C6, ₹413"
+          "detail": "TWG-47BCECD3B3579351, ₹413"
         }
       ],
       "error": null,
@@ -7079,12 +7079,12 @@
             "address": "City centre, Bengaluru"
           },
           "orders": [],
-          "latency_ms": 97,
+          "latency_ms": 62,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-EA3C758F8475E0C2**: 1 x Fruit Custard from Desi Cafe 55, total ₹145. It should arrive in about 53 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-FB98B194E013119B**: 1 x Fruit Custard from Desi Cafe 55, total ₹145. It should arrive in about 53 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -7115,10 +7115,10 @@
               "total": 145,
               "eta_minutes": 53,
               "address": "City centre, Bengaluru",
-              "order_id": "TWG-EA3C758F8475E0C2"
+              "order_id": "TWG-FB98B194E013119B"
             }
           ],
-          "latency_ms": 25,
+          "latency_ms": 21,
           "cost_usd": 0
         }
       ],
@@ -7205,7 +7205,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-EA3C758F8475E0C2, ₹145"
+          "detail": "TWG-FB98B194E013119B, ₹145"
         }
       ],
       "error": null,
@@ -7268,7 +7268,7 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 73,
+          "latency_ms": 57,
           "cost_usd": 0
         },
         {
@@ -7302,12 +7302,12 @@
             "address": "City centre, Mumbai"
           },
           "orders": [],
-          "latency_ms": 41,
+          "latency_ms": 44,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-F7C39CE1D452F36B**: 1 x Veg Dum Biryani (Combo) from Masala Cafe 68, total ₹229. It should arrive in about 54 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-564EF03333B0D500**: 1 x Veg Dum Biryani (Combo) from Masala Cafe 68, total ₹229. It should arrive in about 54 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -7338,10 +7338,10 @@
               "total": 229,
               "eta_minutes": 54,
               "address": "City centre, Mumbai",
-              "order_id": "TWG-F7C39CE1D452F36B"
+              "order_id": "TWG-564EF03333B0D500"
             }
           ],
-          "latency_ms": 46,
+          "latency_ms": 32,
           "cost_usd": 0
         }
       ],
@@ -7435,7 +7435,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-F7C39CE1D452F36B, ₹229"
+          "detail": "TWG-564EF03333B0D500, ₹229"
         }
       ],
       "error": null,
@@ -7475,7 +7475,7 @@
             "address": "City centre, Delhi"
           },
           "orders": [],
-          "latency_ms": 17,
+          "latency_ms": 20,
           "cost_usd": 0
         }
       ],
@@ -7601,7 +7601,7 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 40,
+          "latency_ms": 53,
           "cost_usd": 0
         },
         {
@@ -7635,12 +7635,12 @@
             "address": "City centre, Hyderabad"
           },
           "orders": [],
-          "latency_ms": 35,
+          "latency_ms": 40,
           "cost_usd": 0
         },
         {
           "user": "Yes, place the order",
-          "reply": "Order placed. Your order id is **TWG-6AC56D43A946CE1D**: 1 x Lemon Rice (Combo) from Green Hub 82, total ₹273. It should arrive in about 58 minutes. Ask me to track it any time.",
+          "reply": "Order placed. Your order id is **TWG-675DB14123F55DE3**: 1 x Lemon Rice (Combo) from Green Hub 82, total ₹273. It should arrive in about 58 minutes. Ask me to track it any time.",
           "engine": "confirmation",
           "tools": [
             {
@@ -7671,10 +7671,10 @@
               "total": 273,
               "eta_minutes": 58,
               "address": "City centre, Hyderabad",
-              "order_id": "TWG-6AC56D43A946CE1D"
+              "order_id": "TWG-675DB14123F55DE3"
             }
           ],
-          "latency_ms": 41,
+          "latency_ms": 27,
           "cost_usd": 0
         }
       ],
@@ -7768,7 +7768,7 @@
           "category": "constraint",
           "name": "the user can complete an order in this conversation",
           "ok": true,
-          "detail": "TWG-6AC56D43A946CE1D, ₹273"
+          "detail": "TWG-675DB14123F55DE3, ₹273"
         }
       ],
       "error": null,

@@ -65,18 +65,21 @@ function CartBody({
     }
     setBusy(false);
   }
+  const group = cart && <GroupBox cart={cart} busy={busy} change={change} error={error} />;
+  const isGuest = cart?.group?.role === 'member';
   if (!cart?.items.length)
     return (
       <>
-        <h2 className="text-xl font-bold">Your cart</h2>
+        <h2 className="text-xl font-bold">{cart?.group ? 'Group cart' : 'Your cart'}</h2>
         <p className="text-dim mt-2">
           Nothing here yet. Ask Genie for something, or browse the menus.
         </p>
+        {group}
       </>
     );
   return (
     <div aria-live="polite">
-      <h2 className="text-xl font-bold">Your cart</h2>
+      <h2 className="text-xl font-bold">{cart.group ? 'Group cart' : 'Your cart'}</h2>
       <p className="text-dim mb-4">from {cart.restaurant?.name}</p>
       <ul className="divide-line divide-y">
         {cart.items.map((i) => (
@@ -87,6 +90,11 @@ function CartBody({
               </span>
               <span className="flex-1 font-medium">
                 {i.name}
+                {i.added_by && (
+                  <span className="text-dim block text-sm font-normal">
+                    for {i.yours ? 'you' : i.added_by}
+                  </span>
+                )}
                 {i.customization && (
                   <span className="text-dim block text-sm font-normal">{i.customization}</span>
                 )}
@@ -96,7 +104,7 @@ function CartBody({
             <div className="mt-2 flex items-center gap-1 pl-6">
               <button
                 className="btn-soft size-11 px-0"
-                disabled={busy}
+                disabled={busy || (isGuest && !i.yours)}
                 aria-label={`One less ${i.name}`}
                 onClick={() =>
                   void change(() =>
@@ -111,7 +119,7 @@ function CartBody({
               </span>
               <button
                 className="btn-soft size-11 px-0"
-                disabled={busy}
+                disabled={busy || (isGuest && !i.yours)}
                 aria-label={`One more ${i.name}`}
                 onClick={() =>
                   void change(() =>
@@ -139,8 +147,10 @@ function CartBody({
         {error && <Notice>{error}</Notice>}
         {cart.validation.ok ? (
           <Notice tone="good">
-            Fits your {cart.limits.diet} diet
-            {cart.limits.allergens.length
+            {cart.group
+              ? 'Every dish fits the person it is for'
+              : `Fits your ${cart.limits.diet} diet`}
+            {!cart.group && cart.limits.allergens.length
               ? `, avoids ${cart.limits.allergens.map(pretty).join(', ')}`
               : ''}
             {cart.over_budget_by
@@ -150,21 +160,122 @@ function CartBody({
         ) : (
           <Notice>{cart.validation.issues.map((i) => i.message).join(' ')}</Notice>
         )}
-        <button
-          className="btn-main w-full"
-          disabled={busy || !cart.validation.ok}
-          onClick={onReview}
-        >
-          Review order
-        </button>
+        {isGuest ? (
+          <p className="text-dim text-sm">{cart.group!.host} will review and place this order.</p>
+        ) : (
+          <button
+            className="btn-main w-full"
+            disabled={busy || !cart.validation.ok}
+            onClick={onReview}
+          >
+            Review order
+          </button>
+        )}
         <button
           className="btn w-full text-sm underline"
           disabled={busy}
           onClick={() => void change(() => api('DELETE', '/api/cart'))}
         >
-          Empty cart
+          {isGuest ? 'Remove my dishes' : 'Empty cart'}
         </button>
       </div>
+      {group}
     </div>
+  );
+}
+
+function GroupBox({
+  cart,
+  busy,
+  change,
+  error,
+}: {
+  cart: Cart;
+  busy: boolean;
+  change: (fn: () => Promise<Cart>) => Promise<void>;
+  error: string;
+}) {
+  const [code, setCode] = useState('');
+  const g = cart.group;
+  const latest = useRef(change);
+  latest.current = change;
+  // Other people change this cart too, so keep it fresh while the group is open.
+  useEffect(() => {
+    if (!g) return;
+    const t = setInterval(() => {
+      if (!document.hidden) void latest.current(() => api('GET', '/api/cart'));
+    }, 5000);
+    return () => clearInterval(t);
+  }, [!g]);
+  return (
+    <section aria-label="Group order" className="border-line mt-6 border-t pt-4">
+      {g ? (
+        <>
+          <h3 className="font-bold">{g.role === 'host' ? 'Your group' : `${g.host}'s group`}</h3>
+          {g.invite_code && (
+            <p className="bg-haze mt-2 rounded-xl p-3 text-sm">
+              Share this code to let people add dishes:
+              <strong className="mt-1 block text-xl tracking-widest select-all">
+                {g.invite_code}
+              </strong>
+            </p>
+          )}
+          <ul className="mt-2 text-sm">
+            {g.people.map((p, i) => (
+              <li key={i} className="flex justify-between py-1">
+                <span>{p.you ? 'You' : p.name}</span>
+                <span className="tabular-nums">{rs(p.subtotal)}</span>
+              </li>
+            ))}
+          </ul>
+          <button
+            className="btn-soft mt-2 w-full"
+            disabled={busy}
+            onClick={() => void change(() => api('DELETE', '/api/group'))}
+          >
+            {g.role === 'host' ? 'Close group and remove their dishes' : 'Leave with my dishes'}
+          </button>
+        </>
+      ) : (
+        <>
+          <h3 className="font-bold">Order as a group</h3>
+          <p className="text-dim mt-1 text-sm">
+            Everyone adds their own dishes, each checked against their own diet and allergies. One
+            person places the order.
+          </p>
+          <button
+            className="btn-soft mt-3 w-full"
+            disabled={busy}
+            onClick={() => void change(() => api('POST', '/api/group'))}
+          >
+            Start a group order
+          </button>
+          <form
+            className="mt-2 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void change(() => api('POST', '/api/group/join', { code }));
+            }}
+          >
+            <input
+              className="field uppercase"
+              aria-label="Group code"
+              placeholder="Group code"
+              value={code}
+              maxLength={12}
+              onChange={(e) => setCode(e.target.value)}
+            />
+            <button className="btn-soft" disabled={busy || code.trim().length < 8}>
+              Join
+            </button>
+          </form>
+          {error && !cart.items.length && (
+            <div className="mt-2">
+              <Notice>{error}</Notice>
+            </div>
+          )}
+        </>
+      )}
+    </section>
   );
 }

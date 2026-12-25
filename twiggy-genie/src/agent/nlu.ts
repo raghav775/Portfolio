@@ -31,7 +31,10 @@ export type Action =
   | 'preview'
   | 'track'
   | 'cancel_order'
-  | 'usual';
+  | 'usual'
+  | 'group_start'
+  | 'group_join'
+  | 'group_leave';
 
 export interface Parsed {
   action: Action;
@@ -51,6 +54,8 @@ export interface Parsed {
   pick: number | null;
   /** "Something else", "other options": leave out what was just shown. */
   other: boolean;
+  /** Invite code for joining a group order. */
+  code: string | null;
   /** Asked for something light or healthy. */
   light: boolean;
   /** Text after "from", which may name a restaurant. */
@@ -103,6 +108,8 @@ export function isDecline(text: string): boolean {
     norm(text),
   );
 }
+export const mentionsLeaving = (text: string) =>
+  /\b(leave|exit|quit|close|end|stop|cancel|get out)\b.{0,30}\bgroup\b/.test(norm(text));
 export const mentionsCancel = (text: string) => /\b(cancel|call off|abort)\b/.test(norm(text));
 
 /** Takes a pattern out of the text and hands each match to `use`. */
@@ -295,6 +302,7 @@ export function parse(text: string): Parsed {
     sort: null,
     relative: null,
     pick: null,
+    code: null,
     other: /\b(?:else|other|different|aur kuch|kuch aur|more options)\b/.test(full),
     light: /\b(light|healthy|halka)\b/.test(full),
     from: null,
@@ -354,6 +362,28 @@ export function parse(text: string): Parsed {
       t,
     ) ?? /\b(.+?) instead of (?:the |my |that )?(.+)$/.exec(t);
   const set = (a: Action) => (p.action = a);
+
+  const code =
+    /\b(?:join|code)\b.*?\b([a-z2-9]{4}[ -]?[a-z2-9]{4})\b(?!.*\b[a-z2-9]{4}[ -]?[a-z2-9]{4}\b)/.exec(
+      full,
+    );
+  if (mentionsLeaving(text)) {
+    set('group_leave');
+    return p;
+  }
+  if (/\bjoin\b/.test(full) && (code || /\bgroup\b/.test(full))) {
+    set('group_join');
+    p.code = code?.[1]?.toUpperCase() ?? null;
+    return p;
+  }
+  if (
+    /\b(?:start|create|begin|open|make|new|set up)\b.{0,20}\bgroup (?:order|cart)\b|\border (?:together|as a group)\b|\binvite (?:my |some )?(?:friends?|people|others|team|colleagues)\b/.test(
+      full,
+    )
+  ) {
+    set('group_start');
+    return p;
+  }
 
   if (addr && (wantsAddress || /\b(deliver|send|ship|bring)\b/.test(full))) {
     set('address');

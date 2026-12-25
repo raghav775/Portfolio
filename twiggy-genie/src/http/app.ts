@@ -18,6 +18,7 @@ import { AppError } from '../errors.js';
 import { createMcpServer, toAppError } from '../mcp/server.js';
 import {
   AddInput,
+  JoinGroupInput,
   LimitsInput,
   MenuInput,
   PlaceInput,
@@ -26,6 +27,7 @@ import {
 } from '../mcp/tools.js';
 import * as auth from '../services/auth.js';
 import * as cart from '../services/cart.js';
+import * as groups from '../services/groups.js';
 import * as catalog from '../services/catalog.js';
 import * as orders from '../services/orders.js';
 
@@ -340,6 +342,19 @@ export async function buildApp(
     r.put('/api/cart/address', async (req) =>
       cart.setDeliveryAddress(pool, uid(req), auth.AddressInput.parse(req.body)),
     );
+
+    const shared = async (req: FastifyRequest, change: Promise<void>) => {
+      await change;
+      return cart.viewCart(pool, uid(req));
+    };
+    r.post('/api/group', async (req) => shared(req, groups.startGroup(pool, uid(req))));
+    r.post('/api/group/join', async (req) =>
+      shared(
+        req,
+        groups.joinGroup(pool, uid(req), z.object(JoinGroupInput).strict().parse(req.body).code),
+      ),
+    );
+    r.delete('/api/group', async (req) => shared(req, groups.leaveGroup(pool, uid(req))));
 
     r.post('/api/orders/preview', async (req) =>
       orders.previewOrder(pool, uid(req), config.CONFIRMATION_TTL_SECONDS),

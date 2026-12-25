@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { ingestOfficial } from '../../src/ingest/run.js';
 import { startServer, type Loose, type Server } from '../helpers.js';
 
@@ -88,5 +88,24 @@ describe('official dataset, loaded', () => {
         expect(seen.length).toBeGreaterThan(0);
       }),
     );
+  });
+  it('lets the time of day order open-ended suggestions, without loosening anything', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-01-05T02:30:00Z') });
+    try {
+      const token = await s.evalToken({ diet: 'jain', allergens: ['gluten'], budget: 400 });
+      const u = await s.chat(token);
+      const r = await u.say('I am hungry, get me something nice');
+      expect(r.reply).toMatch(/breakfast time, so here are some South Indian picks/);
+      const ids = r.meta.options.map((o: Loose) => o.dish_id);
+      const { rows } = await s.pool.query('SELECT source FROM dishes WHERE id = ANY($1)', [ids]);
+      expect(rows.length).toBeGreaterThan(0);
+      for (const { source } of rows) {
+        expect(source.jain_friendly).toBe(true);
+        expect(source.allergens).not.toContain('gluten');
+        expect(source.price).toBeLessThan(400);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

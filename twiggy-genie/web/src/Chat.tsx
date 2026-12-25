@@ -42,6 +42,15 @@ interface Recognition {
 const w = window as unknown as Record<string, (new () => Recognition) | undefined>;
 const Speech = w.SpeechRecognition ?? w.webkitSpeechRecognition;
 
+/** Reads a reply out, when the question was spoken and the browser can do it. */
+function sayAloud(reply: string) {
+  if (!('speechSynthesis' in window)) return;
+  const u = new SpeechSynthesisUtterance(reply.replace(/[*_#`]/g, '').replace(/₹/g, 'rupees '));
+  u.lang = 'en-IN';
+  speechSynthesis.cancel();
+  speechSynthesis.speak(u);
+}
+
 export function Chat({
   name,
   onCart,
@@ -98,6 +107,8 @@ export function Chat({
     );
   }
 
+  /** The message being sent was dictated, so its answer is read out. */
+  const spoken = useRef(false);
   const send = useCallback(
     async (message: string) => {
       const body = message.trim();
@@ -127,6 +138,8 @@ export function Chat({
           } else if (event === 'done') {
             const d = data as { reply: string; meta: Meta };
             patch((m) => ({ ...m, content: d.reply, meta: d.meta, pending: false }));
+            if (spoken.current) sayAloud(d.reply);
+            spoken.current = false;
           }
         });
       } catch (e) {
@@ -152,9 +165,14 @@ export function Chat({
 
   function listen() {
     if (listening) return recognition.current?.stop();
+    window.speechSynthesis?.cancel();
     const r = new Speech!();
     r.lang = 'en-IN';
-    r.onresult = (e) => setText(e.results[0][0].transcript);
+    // A dictated message still has to be sent by hand, so a misheard "yes" cannot order anything.
+    r.onresult = (e) => {
+      setText(e.results[0][0].transcript);
+      spoken.current = true;
+    };
     r.onend = () => setListening(false);
     recognition.current = r;
     setListening(true);
@@ -423,6 +441,7 @@ function Preview({
               <DietMark diet={i.diet} />
               <span className="flex-1">
                 {i.quantity} × {i.name}
+                {i.added_by && !i.yours && <span className="text-dim"> for {i.added_by}</span>}
               </span>
               <span className="tabular-nums">{rs(i.item_total)}</span>
             </li>
@@ -435,12 +454,10 @@ function Preview({
           <Row label="Total to pay" value={rs(cart.total)} strong />
         </dl>
         <p className="text-dim mt-3 text-sm">
-          Arrives in about {cart.eta_minutes} min at {cart.delivery_address.line}. Checked for your{' '}
-          {cart.limits.diet} diet
-          {cart.limits.allergens.length
-            ? ` and allergies (${cart.limits.allergens.map(pretty).join(', ')})`
-            : ''}
-          .
+          Arrives in about {cart.eta_minutes} min at {cart.delivery_address.line}.{' '}
+          {cart.group
+            ? 'Each dish was checked for the person it is for.'
+            : `Checked for your ${cart.limits.diet} diet${cart.limits.allergens.length ? ` and allergies (${cart.limits.allergens.map(pretty).join(', ')})` : ''}.`}
         </p>
         {cart.over_budget_by > 0 && (
           <p className="text-chili mt-2 font-semibold">

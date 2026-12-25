@@ -18,7 +18,9 @@ function fingerprint(s: CartState): string {
   return createHash('sha256')
     .update(
       JSON.stringify([
-        s.lines.map((l) => [l.dish.id, l.quantity, l.customization, l.dish.price_paise]).sort(),
+        s.lines
+          .map((l) => [l.dish.id, l.quantity, l.customization, l.dish.price_paise, l.addedBy])
+          .sort(),
         s.restaurant?.id,
         [s.totals.subtotal, s.totals.deliveryFee, s.totals.serviceFee, s.totals.total],
         [s.address.id, s.address.line, s.address.city, s.address.lat, s.address.lng],
@@ -28,6 +30,12 @@ function fingerprint(s: CartState): string {
 }
 
 function requireOrderable(s: CartState): void {
+  if (s.viewer !== s.owner)
+    throw new AppError(
+      'GROUP_HOST_ONLY',
+      'Only the person who started the group order can review and place it.',
+      403,
+    );
   if (!s.lines.length) throw new AppError('CART_EMPTY', 'Your cart is empty.', 409);
   if (s.issues.length) {
     throw new AppError(
@@ -67,10 +75,14 @@ export async function previewOrder(pool: pg.Pool, userId: string, ttlSeconds: nu
       expires_at: (rows[0].expires_at as Date).toISOString(),
       preview: view,
       checks: {
-        diet: `All items fit your ${s.policy.diet} diet.`,
-        allergens: s.policy.allergens.length
-          ? `No item lists or is made with: ${s.policy.allergens.join(', ')}.`
-          : 'You have no allergens on file.',
+        diet: s.group
+          ? 'Every dish fits the diet of the person it is for.'
+          : `All items fit your ${s.policy.diet} diet.`,
+        allergens: s.group
+          ? 'Every dish was checked against the allergies of the person it is for.'
+          : s.policy.allergens.length
+            ? `No item lists or is made with: ${s.policy.allergens.join(', ')}.`
+            : 'You have no allergens on file.',
         budget: overBudget(s)
           ? `${inr(s.totals.total)} is ${inr(overBudget(s))} over your usual ${inr(s.policy.budgetPaise)} budget.`
           : `${inr(s.totals.total)} is within your ${inr(s.policy.budgetPaise)} budget.`,
@@ -131,7 +143,7 @@ export async function placeOrder(
       'The cart, price or address changed after the preview. Call preview_order again and show the user the new preview.',
       409,
     );
-    if (s.cart.version !== conf.cart_version) throw stale;
+    if (s.cart.id !== conf.cart_id || s.cart.version !== conf.cart_version) throw stale;
     requireOrderable(s);
     if (fingerprint(s) !== conf.fingerprint || s.totals.total !== conf.total_paise) throw stale;
     if (isHighValue(s.totals.total) && i.confirm_high_value !== true) {
@@ -188,7 +200,7 @@ export async function placeOrder(
     );
     for (const l of s.lines) {
       await c.query(
-        'INSERT INTO order_items (order_id,dish_id,dish_name,unit_price_paise,quantity,customization,dish_snapshot) VALUES ($1,$2,$3,$4,$5,$6,$7)',
+        'INSERT INTO order_items (order_id,dish_id,dish_name,unit_price_paise,quantity,customization,dish_snapshot,ordered_for) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
         [
           orderId,
           l.dish.id,
@@ -197,6 +209,7 @@ export async function placeOrder(
           l.quantity,
           l.customization,
           JSON.stringify(l.dish),
+          s.group?.people.find((p) => p.user_id === l.addedBy)?.name ?? null,
         ],
       );
     }
@@ -206,6 +219,8 @@ export async function placeOrder(
     ]);
     await c.query('UPDATE order_confirmations SET consumed_at=now() WHERE id_hash=$1', [idHash]);
     await c.query('DELETE FROM cart_items WHERE cart_id=$1', [s.cart.id]);
+    // The group is finished; everyone goes back to their own cart.
+    if (s.group) await c.query('DELETE FROM group_orders WHERE id=$1', [s.group.id]);
     await c.query(
       `UPDATE carts SET version=version+1, constraints='{}', updated_at=now() WHERE id=$1`,
       [s.cart.id],
@@ -284,7 +299,7 @@ async function advance(
 async function presentOrder(c: Db, o: OrderRow, speed: number) {
   const items = (
     await c.query(
-      'SELECT dish_id, dish_name, unit_price_paise, quantity, customization FROM order_items WHERE order_id=$1 ORDER BY dish_name, id',
+      'SELECT dish_id, dish_name, unit_price_paise, quantity, customization, ordered_for FROM order_items WHERE order_id=$1 ORDER BY dish_name, id',
       [o.id],
     )
   ).rows;
@@ -319,6 +334,7 @@ async function presentOrder(c: Db, o: OrderRow, speed: number) {
       unit_price: rupees(i.unit_price_paise),
       item_total: rupees(i.unit_price_paise * i.quantity),
       customization: i.customization || null,
+      ordered_for: (i.ordered_for as string | null) ?? null,
     })),
     subtotal: rupees(o.subtotal_paise),
     delivery_fee: rupees(o.delivery_fee_paise),

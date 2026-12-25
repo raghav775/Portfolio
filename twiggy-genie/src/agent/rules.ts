@@ -1,6 +1,7 @@
 import type { CartView } from '../services/cart.js';
 import type { OrderView } from '../services/orders.js';
 import { allergenLabel, clean, unreported } from '../domain/allergens.js';
+import { mealTime } from '../domain/mealtime.js';
 import { HIGH_VALUE_PAISE, rupees, SERVICE_FEE_PAISE } from '../domain/pricing.js';
 import { isConfirmation, isDecline, mentionsCancel, type Parsed, norm, words } from './nlu.js';
 import {
@@ -133,6 +134,22 @@ async function answer(s: Session, p: Parsed): Promise<string> {
       return r.data.items.length
         ? preview(s, `I'll deliver to ${r.data.delivery_address.line}.`)
         : `Done. This order will go to ${r.data.delivery_address.line}.`;
+    }
+    case 'group_start': {
+      const r = await s.call<CartView>('start_group_order');
+      if (!r.ok) return r.error.message;
+      return `Your group order is open. Share this code: **${r.data.group!.invite_code}** (it works for three hours). People join with it in Twiggy or by telling Genie "join ${r.data.group!.invite_code}". Each dish is checked against the diet and allergies of whoever adds it, and only you can place the order.`;
+    }
+    case 'group_join': {
+      if (!p.code) return 'What is the 8-character group code? Say "join" followed by the code.';
+      const r = await s.call<CartView>('join_group_order', { code: p.code });
+      if (!r.ok) return r.error.message;
+      return `You're in ${r.data.group!.host}'s group order.${r.data.items.length ? ` ${cartText(r.data)}` : ''}\n\nWhat would you like? I'll check it against your own diet and allergies.`;
+    }
+    case 'group_leave': {
+      const r = await s.call<CartView>('leave_group_order');
+      if (!r.ok) return r.error.message;
+      return `Done, that group order is finished for you.${r.data.items.length ? ` Your own cart:\n${cartText(r.data)}` : ''}`;
     }
     case 'usual':
       return usual(s, p);
@@ -303,12 +320,26 @@ async function find(
     ) === p.terms.length;
 
   let list: Found[] = [];
+  const vague =
+    !p.terms.length &&
+    !p.category &&
+    !p.from &&
+    !p.sort &&
+    !p.light &&
+    p.quantity === null &&
+    !Object.keys(st.limits).length;
+  // With nothing else to go on, the time of day decides what comes first. It is never a filter.
+  const now = mealTime(new Date());
+  const byClock = vague && !s.tastes.cuisines.length ? now.cuisine : null;
+  let clockUsed = false;
   let close: Found[] = [];
   try {
     // Something light, or a saved favourite cuisine, is tried first when no dish was named.
     if (!p.terms.length && !p.sort && !p.category && !within) {
-      for (const cuisine of p.light ? ['Healthy'] : s.tastes.cuisines.slice(0, 2)) {
+      const first = p.light ? ['Healthy'] : s.tastes.cuisines.slice(0, 2);
+      for (const cuisine of byClock ? [byClock] : first) {
         list = await look(false, { cuisine });
+        clockUsed = byClock !== null && list.length > 0;
         if (list.length) break;
       }
     }
@@ -337,17 +368,9 @@ async function find(
   const options = list.map((f) => f.o);
   st.options = options.slice(0, 5);
   const wantsOrder = p.action === 'order' || p.action === 'add';
-  const vague =
-    !p.terms.length &&
-    !p.category &&
-    !p.from &&
-    !p.sort &&
-    !p.light &&
-    p.quantity === null &&
-    !Object.keys(st.limits).length;
   if (wantsOrder && vague) {
     offer(s);
-    return `What are you in the mood for? A few well-rated picks:\n${listText(st.options)}`;
+    return `What are you in the mood for? ${clockUsed ? `It's ${now.name}, so here are some ${byClock} picks` : 'A few well-rated picks'}:\n${listText(st.options)}`;
   }
   if (wantsOrder) {
     if (cart && cart.restaurant?.restaurant_id !== options[0]!.restaurant_id) {
@@ -611,7 +634,7 @@ async function addFromCurrent(s: Session, p: Parsed, cart: CartView): Promise<st
   }
   c.sort((a, b) => rank(p)({ d: a }, { d: b }));
   const limit = cart.limits.max_total ?? cart.limits.budget;
-  const room = limit - cart.total;
+  const room = limit - spent(cart);
   const qty = p.quantity ?? 1;
   const cheapest = [...c].sort((a, b) => a.price - b.price)[0]!;
   // The usual budget may be exceeded, because the preview says so and asks. A stated limit may not.
@@ -634,8 +657,14 @@ async function suitable(
   return r.ok ? r.data.items : [];
 }
 
+/** What counts toward this user's limit: the whole order, or their own dishes in someone else's group. */
+const spent = (c: CartView) =>
+  c.group?.role === 'member' ? c.group.people.find((x) => x.you)!.subtotal : c.total;
+
 /** Which cart line the user means. Returns a question when it is genuinely unclear. */
 function resolveLine(s: Session, cart: CartView, terms: string[]): Item | string {
+  if (cart.group?.role === 'member') cart = { ...cart, items: cart.items.filter((i) => i.yours) };
+  if (!cart.items.length) return "You haven't added anything to this group order yet.";
   if (terms.length) {
     const scored = cart.items.map((i) => ({ i, n: matches(i.name, terms) })).filter((x) => x.n > 0);
     const best = Math.max(0, ...scored.map((x) => x.n));
@@ -736,7 +765,7 @@ async function replaceLine(
   // Someone who already chose to go over their usual budget is not held to it for a swap.
   const limit =
     cart.limits.max_total ?? (cart.over_budget_by > 0 ? cart.total : cart.limits.budget);
-  const room = limit - (cart.total - line.item_total);
+  const room = limit - (spent(cart) - line.item_total);
   const affordable = c.filter(
     (d) =>
       d.price * line.quantity <= room &&
@@ -873,22 +902,37 @@ async function cancel(s: Session): Promise<string> {
 
 export function cartText(c: CartView): string {
   if (!c.items.length) return 'Your cart is empty. What would you like to eat?';
-  const lines = c.items.map((i) => `- ${i.quantity} x ${i.name}: ${rs(i.item_total)}`).join('\n');
+  const lines = c.items
+    .map(
+      (i) =>
+        `- ${i.quantity} x ${i.name}${i.added_by ? ` for ${i.added_by}` : ''}: ${rs(i.item_total)}`,
+    )
+    .join('\n');
   const bad = c.validation.ok
     ? ''
     : `\n\nThis cart needs a change first: ${c.validation.issues.map((i) => i.message).join(' ')}`;
-  return `From **${c.restaurant!.name}**\n${lines}\nSubtotal ${rs(c.subtotal)}, delivery ${rs(c.delivery_fee)}, service ${rs(c.service_fee)}\n**Total ${rs(c.total)}**, arriving in about ${c.eta_minutes} min at ${c.delivery_address.line}.${bad}`;
+  const heading = c.group
+    ? `Group order from **${c.restaurant!.name}**`
+    : `From **${c.restaurant!.name}**`;
+  return `${heading}\n${lines}\nSubtotal ${rs(c.subtotal)}, delivery ${rs(c.delivery_fee)}, service ${rs(c.service_fee)}\n**Total ${rs(c.total)}**, arriving in about ${c.eta_minutes} min at ${c.delivery_address.line}.${bad}`;
 }
 export function previewText(c: CartView): string {
   const a = c.limits.allergens;
   const over = c.requires_budget_confirmation
     ? `\n**This is ${rs(c.over_budget_by)} over your usual ${rs(c.limits.budget)} budget.**`
     : '';
+  if (c.group)
+    return `${cartText(c)}${over}\nEach dish was checked against the diet and allergies of the person it is for.`;
   return `${cartText(c)}${over}\nChecked for your ${c.limits.diet} diet${a.length ? ` and allergies (${a.join(', ').replace(/_/g, ' ')})` : ''}.`;
 }
 
 async function preview(s: Session, lead: string, after = ''): Promise<string> {
   const r = await s.call<{ preview: CartView }>('preview_order');
+  if (!r.ok && r.error.code === 'GROUP_HOST_ONLY') {
+    const c = await s.call<CartView>('view_cart');
+    if (c.ok)
+      return `${lead ? `${lead}\n\n` : ''}${cartText(c.data)}\n\n${c.data.group?.host ?? 'The host'} will review and place this group order.`;
+  }
   if (!r.ok) return [lead, r.error.message].filter(Boolean).join(' ');
   s.previewText = previewText(r.data.preview);
   const ask = r.data.preview.requires_budget_confirmation
