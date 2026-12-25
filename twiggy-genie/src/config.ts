@@ -26,6 +26,10 @@ const Env = z.object({
   CONFIRMATION_TTL_SECONDS: z.coerce.number().int().min(1).default(600),
   /** Simulated kitchen/rider time runs this many times faster than real time. */
   LIFECYCLE_SPEED: z.coerce.number().positive().default(10),
+  /** Applied at ingestion. Off: the dataset's is_open flag alone decides whether a restaurant takes orders. */
+  ENFORCE_OPEN_HOURS: flag('false'),
+  /** Load the official dataset at start-up when the catalogue is empty. Useful on hosts without a shell. */
+  SEED_ON_START: flag('false'),
   GENIE_PROVIDER: z.enum(['auto', 'anthropic', 'rules']).default('auto'),
   ANTHROPIC_API_KEY: z.string().optional(),
   GENIE_MODEL: z.string().default('claude-opus-5-6'),

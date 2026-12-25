@@ -28,7 +28,7 @@ export function etaMinutes(prepMinutes: readonly number[], travel: number): numb
   return Math.max(0, ...prepMinutes) + travel;
 }
 
-/** City centres, used when an address has no coordinates (there is no geocoder). */
+/** The cities Twiggy serves. Their centres are used when an address has no coordinates (there is no geocoder). */
 const CITIES: Record<string, Point & { aliases: string[] }> = {
   Bengaluru: { lat: 12.9716, lng: 77.5946, aliases: ['bangalore', 'blr', 'bengaluru'] },
   Mumbai: { lat: 19.076, lng: 72.8777, aliases: ['mumbai', 'bombay'] },
@@ -36,10 +36,6 @@ const CITIES: Record<string, Point & { aliases: string[] }> = {
   Hyderabad: { lat: 17.385, lng: 78.4867, aliases: ['hyderabad', 'hyd', 'secunderabad'] },
   Chennai: { lat: 13.0827, lng: 80.2707, aliases: ['chennai', 'madras'] },
   Pune: { lat: 18.5204, lng: 73.8567, aliases: ['pune', 'poona'] },
-  Kolkata: { lat: 22.5726, lng: 88.3639, aliases: ['kolkata', 'calcutta'] },
-  Ahmedabad: { lat: 23.0225, lng: 72.5714, aliases: ['ahmedabad', 'amdavad'] },
-  Jaipur: { lat: 26.9124, lng: 75.7873, aliases: ['jaipur'] },
-  Gurugram: { lat: 28.4595, lng: 77.0266, aliases: ['gurugram', 'gurgaon'] },
 };
 
 /** Canonical city name, or null when it is not a city we know. */

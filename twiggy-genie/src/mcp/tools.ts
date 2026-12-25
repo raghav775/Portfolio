@@ -47,7 +47,10 @@ const Restaurant = z.object({
   area: z.string().nullable(),
   cuisines: z.array(z.string()),
   rating: z.number().nullable(),
-  is_open: z.boolean(),
+  is_open: z
+    .boolean()
+    .describe('Whether it takes orders right now. This decides, not listed_hours'),
+  listed_hours: z.string().nullable().describe('Usual opening hours, for information'),
   distance_km: z.number(),
   delivery_fee: Money,
   description: z

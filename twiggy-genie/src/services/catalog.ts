@@ -14,6 +14,8 @@ export interface RestaurantRow {
   area: string | null;
   rating: number | null;
   is_open: boolean;
+  listed_hours: string | null;
+  enforce_hours: boolean;
   lat: number | null;
   lng: number | null;
   distance_km: number | null;
@@ -36,7 +38,7 @@ export interface DishRow extends GuardedDish {
   is_available: boolean;
 }
 
-const RESTAURANT_SQL = `SELECT r.id,r.name,r.city,r.area,r.rating,r.is_open,r.lat,r.lng,r.distance_km,r.delivery_fee_paise,r.description,r.description_flagged,
+const RESTAURANT_SQL = `SELECT r.id,r.name,r.city,r.area,r.rating,r.is_open,r.listed_hours,r.enforce_hours,r.lat,r.lng,r.distance_km,r.delivery_fee_paise,r.description,r.description_flagged,
   coalesce((SELECT jsonb_agg(jsonb_build_object('weekday',h.weekday,'opens',h.opens,'closes',h.closes)) FROM restaurant_hours h WHERE h.restaurant_id=r.id),'[]') AS hours,
   coalesce((SELECT array_agg(k.category ORDER BY k.category) FROM restaurant_categories k WHERE k.restaurant_id=r.id),'{}') AS categories
   FROM restaurants r`;
@@ -44,6 +46,12 @@ const DISH_COLS = `d.id,d.restaurant_id,d.name,d.description,d.description_flagg
   d.prep_minutes,d.rating,d.is_available,d.allergens_known,
   coalesce((SELECT array_agg(a.allergen ORDER BY a.allergen) FROM dish_allergens a WHERE a.dish_id=d.id),'{}') AS allergens,
   coalesce((SELECT array_agg(i.ingredient ORDER BY i.ingredient) FROM dish_ingredients i WHERE i.dish_id=d.id),'{}') AS ingredients`;
+
+/** The restaurant's own flag always applies; its listed hours only when ingestion chose to enforce them. */
+export const takesOrders = (
+  r: Pick<RestaurantRow, 'is_open' | 'enforce_hours' | 'hours'>,
+  at: Date,
+) => isOpenAt(r.is_open, r.enforce_hours ? r.hours : [], at);
 
 export async function getRestaurant(db: Db, id: string): Promise<RestaurantRow> {
   const { rows } = await db.query(`${RESTAURANT_SQL} WHERE r.id=$1`, [id]);
@@ -93,7 +101,8 @@ export function presentRestaurant(r: RestaurantRow, km: number, now: Date) {
     area: r.area,
     cuisines: r.categories,
     rating: r.rating,
-    is_open: isOpenAt(r.is_open, r.hours, now),
+    is_open: takesOrders(r, now),
+    listed_hours: r.listed_hours,
     distance_km: Math.round(km * 10) / 10,
     delivery_fee: rupees(deliveryFeePaise(r.delivery_fee_paise, km)),
     description: safeText(r.description, r.description_flagged),
@@ -188,7 +197,7 @@ export async function search(db: Db, userId: string, f: SearchFilters, now = new
   );
   const near = candidates
     .map((r) => ({ r, km: distanceKm(r, address) }))
-    .filter(({ r }) => f.include_closed || isOpenAt(r.is_open, r.hours, now))
+    .filter(({ r }) => f.include_closed || takesOrders(r, now))
     .filter(({ r }) => f.min_rating === undefined || (r.rating ?? 0) >= f.min_rating);
   const byId = new Map(near.map((x) => [x.r.id, x]));
   const terms = f.query ? queryTerms(f.query) : [];

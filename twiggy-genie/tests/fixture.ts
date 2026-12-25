@@ -16,6 +16,8 @@ const rest = (
   rating: 4.2,
   isOpen: true,
   hours: [],
+  listedHours: null,
+  enforceHours: true,
   lat: 12.9784,
   lng: 77.6408,
   distanceKm: null,

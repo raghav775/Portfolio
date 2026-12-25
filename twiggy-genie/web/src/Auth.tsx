@@ -2,18 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { api, ApiError } from './api';
 import { Notice } from './ui';
 
-export const CITIES = [
-  'Ahmedabad',
-  'Bengaluru',
-  'Chennai',
-  'Delhi',
-  'Gurugram',
-  'Hyderabad',
-  'Jaipur',
-  'Kolkata',
-  'Mumbai',
-  'Pune',
-];
+export const CITIES = ['Bengaluru', 'Chennai', 'Delhi', 'Hyderabad', 'Mumbai', 'Pune'];
 export const DIETS = [
   ['veg', 'Vegetarian'],
   ['jain', 'Jain'],

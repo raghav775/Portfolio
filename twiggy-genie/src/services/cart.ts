@@ -3,7 +3,6 @@ import { tx, type Db } from '../db.js';
 import { normalizeAllergens } from '../domain/allergens.js';
 import type { Diet } from '../domain/diet.js';
 import { etaMinutes, travelMinutes } from '../domain/geo.js';
-import { isOpenAt } from '../domain/hours.js';
 import {
   deliveryFeePaise,
   inr,
@@ -20,6 +19,7 @@ import {
   distanceKm,
   getDishes,
   getRestaurant,
+  takesOrders,
   type DishRow,
   type RestaurantRow,
 } from './catalog.js';
@@ -108,7 +108,7 @@ export async function evaluateCart(db: Db, userId: string, now = new Date()): Pr
         dish_id: l.dish.id,
       });
   }
-  if (!isOpenAt(restaurant.is_open, restaurant.hours, now)) {
+  if (!takesOrders(restaurant, now)) {
     issues.push({ code: 'RESTAURANT_CLOSED', message: `${restaurant.name} is closed right now.` });
   }
   if (restaurant.city !== address.city) {
