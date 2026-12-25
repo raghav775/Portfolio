@@ -17,7 +17,7 @@ const app = await buildApp(config, pool);
 // Progress lives in the database, so missing a tick (or a restart) only delays it until the next one.
 let running = false;
 const timer = setInterval(() => {
-  if (running) return;
+  if (running || config.SERVE === 'mcp') return;
   running = true;
   runSimulator(pool, config.LIFECYCLE_SPEED)
     .catch((err) => app.log.error({ err }, 'order simulator pass failed'))

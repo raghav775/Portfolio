@@ -165,6 +165,53 @@ export async function buildApp(
     }
   });
 
+  // --- Remote MCP endpoint (Streamable HTTP, stateless) ----------------------
+  app.post('/mcp', async (req, reply) => {
+    let session;
+    try {
+      session = await authenticate(
+        req,
+        /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1],
+      );
+    } catch (e) {
+      if (!(e instanceof AppError) || e.httpStatus !== 401) throw e;
+      return reply
+        .code(401)
+        .header('WWW-Authenticate', 'Bearer realm="twiggy", error="invalid_token"')
+        .send({ jsonrpc: '2.0', error: { code: -32001, message: e.message }, id: null });
+    }
+    const server = createMcpServer({ pool, userId: session.userId, config }, req.log);
+    const transport = new StreamableHTTPServerTransport({
+      sessionIdGenerator: undefined,
+      enableJsonResponse: true,
+    });
+    reply.raw.on('close', () => {
+      void transport.close();
+      void server.close();
+    });
+    reply.hijack();
+    // The cast works around an exactOptionalPropertyTypes mismatch inside the SDK's own types.
+    await server.connect(transport as Parameters<typeof server.connect>[0]);
+    await transport.handleRequest(req.raw, reply.raw, req.body);
+  });
+  for (const method of ['GET', 'DELETE'] as const) {
+    app.route({
+      method,
+      url: '/mcp',
+      handler: async (_req, reply) =>
+        reply
+          .code(405)
+          .header('Allow', 'POST')
+          .send({
+            jsonrpc: '2.0',
+            error: { code: -32000, message: 'This server is stateless; use POST.' },
+            id: null,
+          }),
+    });
+  }
+
+  if (config.SERVE === 'mcp') return app;
+
   // --- Authentication -------------------------------------------------------
   const strict = {
     config: {
@@ -224,53 +271,9 @@ export async function buildApp(
     return reply.code(200).send({ token: s.token });
   });
 
-  // --- Remote MCP endpoint (Streamable HTTP, stateless) ----------------------
-  app.post('/mcp', async (req, reply) => {
-    let session;
-    try {
-      session = await authenticate(
-        req,
-        /^Bearer (\S+)$/i.exec(req.headers.authorization ?? '')?.[1],
-      );
-    } catch (e) {
-      if (!(e instanceof AppError) || e.httpStatus !== 401) throw e;
-      return reply
-        .code(401)
-        .header('WWW-Authenticate', 'Bearer realm="twiggy", error="invalid_token"')
-        .send({ jsonrpc: '2.0', error: { code: -32001, message: e.message }, id: null });
-    }
-    const server = createMcpServer({ pool, userId: session.userId, config }, req.log);
-    const transport = new StreamableHTTPServerTransport({
-      sessionIdGenerator: undefined,
-      enableJsonResponse: true,
-    });
-    reply.raw.on('close', () => {
-      void transport.close();
-      void server.close();
-    });
-    reply.hijack();
-    // The cast works around an exactOptionalPropertyTypes mismatch inside the SDK's own types.
-    await server.connect(transport as Parameters<typeof server.connect>[0]);
-    await transport.handleRequest(req.raw, reply.raw, req.body);
-  });
-  for (const method of ['GET', 'DELETE'] as const) {
-    app.route({
-      method,
-      url: '/mcp',
-      handler: async (_req, reply) =>
-        reply
-          .code(405)
-          .header('Allow', 'POST')
-          .send({
-            jsonrpc: '2.0',
-            error: { code: -32000, message: 'This server is stateless; use POST.' },
-            id: null,
-          }),
-    });
-  }
-
   // Genie is an ordinary MCP client: it uses the same endpoint and token as any other assistant.
   const mcpUrl = () => {
+    if (config.MCP_URL) return config.MCP_URL;
     const a = app.server.address();
     return `http://127.0.0.1:${typeof a === 'object' && a ? a.port : config.PORT}/mcp`;
   };

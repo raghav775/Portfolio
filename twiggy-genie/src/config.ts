@@ -30,6 +30,10 @@ const Env = z.object({
   ENFORCE_OPEN_HOURS: flag('false'),
   /** Load the official dataset at start-up when the catalogue is empty. Useful on hosts without a shell. */
   SEED_ON_START: flag('false'),
+  /** all: API, web app, Genie and MCP in one process. mcp: only the MCP endpoint, to scale it on its own. */
+  SERVE: z.enum(['all', 'mcp']).default('all'),
+  /** MCP endpoint Genie connects to. Defaults to this same process. */
+  MCP_URL: z.url({ protocol: /^https?$/ }).optional(),
   GENIE_PROVIDER: z.enum(['auto', 'anthropic', 'rules']).default('auto'),
   ANTHROPIC_API_KEY: z.string().optional(),
   GENIE_MODEL: z.string().default('claude-opus-5-6'),
